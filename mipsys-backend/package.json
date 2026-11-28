@@ -24,7 +24,7 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "migrate:all": "drizzle-kit migrate",
     "db:drop": "npx ts-node src/database/scripts/drop-all.ts",
-    "db:push": "npx drizzle-kit push",
+    "db:push": "npx drizzle-kit push --config=drizzle.config.ts",
     "db:seed": "npx ts-node src/database/seeds/seed.ts",
     "db:backfill-compat": "npx ts-node src/database/scripts/backfill-part-compat.ts",
     "db:fresh": "npm run db:drop && npm run db:push && npm run db:seed",
