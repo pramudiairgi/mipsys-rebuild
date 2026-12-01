@@ -37,7 +37,7 @@ export default function LoginPage() {
             <Printer className="text-[var(--primary-foreground)] w-8 h-8" />
           </div>
           <h1 className="text-4xl font-display font-bold text-[var(--foreground)] tracking-tight">
-            MiPSys
+            MIP System
           </h1>
           <p className="text-[var(--muted-foreground)] mt-2 font-medium text-sm">
             Manajemen Inventory & Service Printer
