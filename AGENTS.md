@@ -38,7 +38,7 @@ cd mipsys-frontend-v2 && npm install && npm run dev
 | frontend | `npm run dev`      | Next dev server                         |
 | frontend | `npm run build`    | Next build (type-check + bundle)        |
 | frontend | `npm run lint`     | ESLint with `eslint-config-next`        |
-| frontend | `vercel deploy`   | Deploy ke Vercel (dari `mipsys-frontend-v2/`) |
+| frontend | — (Render) | Deploy otomatis via Render (Docker), lihat `render.yaml` |
 
 ## Database schema changes
 

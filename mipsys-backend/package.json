@@ -27,8 +27,8 @@
     "db:seed": "npx ts-node src/database/seeds/seed.ts",
     "db:backfill-compat": "npx ts-node src/database/scripts/backfill-part-compat.ts",
     "db:fresh": "npm run db:drop && npm run db:push && npm run db:seed",
-    "up": "docker compose -f docker/docker-compose.yml up -d",
-    "down": "docker compose -f docker/docker-compose.yml down"
+    "up": "docker compose -f ../docker-compose.yml up -d --build",
+    "down": "docker compose -f ../docker-compose.yml down"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

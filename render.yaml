@@ -1,0 +1,60 @@
+# Blueprint Render — Mipsys (Postgres + backend NestJS + frontend Next.js)
+# Docs: https://render.com/docs/blueprint-spec
+
+databases:
+  - name: mipsys-db
+    databaseName: mipsys
+    user: mipsys
+    postgresMajorVersion: '18'   # samakan dengan lokal (18)
+    region: singapore
+    plan: free
+    # ipAllowList sengaja TIDAK diset → koneksi eksternal diizinkan.
+    # Diperlukan untuk seeding awal dari lokal via External Database URL.
+    # Password tetap wajib; setelah seeding boleh dipersempit.
+
+services:
+  # ---------- Backend (NestJS, Docker) ----------
+  - type: web
+    name: mipsys-backend
+    runtime: docker
+    rootDir: mipsys-backend
+    dockerfilePath: ./Dockerfile     # relatif ke rootDir
+    dockerContext: .                 # relatif ke rootDir (default)
+    region: singapore
+    plan: free
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mipsys-db
+          property: connectionString
+      - key: NODE_ENV
+        value: production
+      - key: DB_CONNECTION_LIMIT
+        value: '10'
+      # GANTI bila URL frontend aktual berbeda (lihat R5.4)
+      - key: CORS_ORIGINS
+        value: https://mipsys-frontend.onrender.com
+      # Rahasia: diisi saat pembuatan Blueprint (tidak disimpan di repo)
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRES_IN
+        value: 1d
+
+  # ---------- Frontend (Next.js standalone, Docker) ----------
+  - type: web
+    name: mipsys-frontend
+    runtime: docker
+    rootDir: mipsys-frontend-v2
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: free
+    healthCheckPath: /
+    autoDeployTrigger: commit
+    envVars:
+      # Di-inline saat `next build` (Render meneruskannya sebagai build arg).
+      # GANTI bila URL backend aktual berbeda, lalu "Save, rebuild, and deploy".
+      - key: NEXT_PUBLIC_API_URL
+        value: https://mipsys-backend.onrender.com

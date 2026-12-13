@@ -1,0 +1,63 @@
+name: mipsys
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: mipsys-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: mipsys
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d mipsys']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./mipsys-backend
+      dockerfile: Dockerfile
+    container_name: mipsys-backend
+    restart: unless-stopped
+    env_file:
+      - ./mipsys-backend/.env
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: mipsys
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/mipsys
+      CORS_ORIGINS: 'http://localhost:3000,http://127.0.0.1:3000'
+    ports:
+      - '3001:3001'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./mipsys-frontend-v2
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:3001
+    container_name: mipsys-frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    ports:
+      - '3000:3000'
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
