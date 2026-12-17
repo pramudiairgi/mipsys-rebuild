@@ -68,7 +68,12 @@ export interface StockCardRow {
 }
 
 export interface StockCard {
-  part: { id: number; partCode: string | null; partName: string; stock: number };
+  part: {
+    id: number;
+    partCode: string | null;
+    partName: string;
+    stock: number;
+  };
   opening: number;
   closing: number;
   rows: StockCardRow[];
@@ -154,33 +159,62 @@ export const reportsApi = {
       .then((r) => r.data),
 
   getValuation: () =>
-    apiClient.get<InventoryValuation>('/reports/inventory/valuation').then((r) => r.data),
+    apiClient
+      .get<InventoryValuation>('/reports/inventory/valuation')
+      .then((r) => r.data),
 
   getLowStock: () =>
-    apiClient.get<LowStockItem[]>('/reports/inventory/low-stock').then((r) => r.data),
+    apiClient
+      .get<LowStockItem[]>('/reports/inventory/low-stock')
+      .then((r) => r.data),
 
   getStockCard: (sparePartId: number, period: ReportPeriod = {}) =>
     apiClient
-      .get<StockCard>(`/reports/inventory/stock-card/${sparePartId}`, periodParams(period))
+      .get<StockCard>(
+        `/reports/inventory/stock-card/${sparePartId}`,
+        periodParams(period),
+      )
       .then((r) => r.data),
 
   getReceivableAging: () =>
-    apiClient.get<ReceivableAging>('/reports/receivable/aging').then((r) => r.data),
+    apiClient
+      .get<ReceivableAging>('/reports/receivable/aging')
+      .then((r) => r.data),
 
   exportServiceSummary: (period: ReportPeriod = {}) =>
-    downloadExport('/reports/export/service-summary', periodParams(period).params, 'laporan-layanan-servis.xlsx'),
+    downloadExport(
+      '/reports/export/service-summary',
+      periodParams(period).params,
+      'laporan-layanan-servis.xlsx',
+    ),
 
   exportTechnicians: (period: ReportPeriod = {}) =>
-    downloadExport('/reports/export/service-technicians', periodParams(period).params, 'laporan-kinerja-teknisi.xlsx'),
+    downloadExport(
+      '/reports/export/service-technicians',
+      periodParams(period).params,
+      'laporan-kinerja-teknisi.xlsx',
+    ),
 
   exportModels: (period: ReportPeriod = {}) =>
-    downloadExport('/reports/export/service-models', periodParams(period).params, 'laporan-popularitas-model.xlsx'),
+    downloadExport(
+      '/reports/export/service-models',
+      periodParams(period).params,
+      'laporan-popularitas-model.xlsx',
+    ),
 
   exportValuation: () =>
-    downloadExport('/reports/export/inventory-valuation', {}, 'laporan-valuasi-persediaan.xlsx'),
+    downloadExport(
+      '/reports/export/inventory-valuation',
+      {},
+      'laporan-valuasi-persediaan.xlsx',
+    ),
 
   exportLowStock: () =>
-    downloadExport('/reports/export/inventory-low-stock', {}, 'laporan-stok-menipis.xlsx'),
+    downloadExport(
+      '/reports/export/inventory-low-stock',
+      {},
+      'laporan-stok-menipis.xlsx',
+    ),
 
   exportStockCard: (sparePartId: number, period: ReportPeriod = {}) =>
     downloadExport(
@@ -190,5 +224,9 @@ export const reportsApi = {
     ),
 
   exportReceivableAging: () =>
-    downloadExport('/reports/export/receivable-aging', {}, 'laporan-umur-piutang.xlsx'),
+    downloadExport(
+      '/reports/export/receivable-aging',
+      {},
+      'laporan-umur-piutang.xlsx',
+    ),
 };

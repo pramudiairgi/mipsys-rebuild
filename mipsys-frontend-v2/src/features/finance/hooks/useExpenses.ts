@@ -19,7 +19,9 @@ export const useExpenses = (filters?: { type?: string; category?: string }) => {
     }
   }, [JSON.stringify(filters)]);
 
-  useEffect(() => { fetchAll(); }, [fetchAll]);
+  useEffect(() => {
+    fetchAll();
+  }, [fetchAll]);
 
   return { data, isLoading, refetch: fetchAll };
 };

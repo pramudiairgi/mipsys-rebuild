@@ -21,8 +21,7 @@ export default function LoginPage() {
       toast.success('Login berhasil');
       router.push('/');
     } catch (err: any) {
-      const msg =
-        err.response?.data?.message || 'Username atau password salah';
+      const msg = err.response?.data?.message || 'Username atau password salah';
       toast.error(msg);
     } finally {
       setIsLoading(false);
@@ -33,7 +32,10 @@ export default function LoginPage() {
     <div className="min-h-screen planner-bg flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-10">
-          <div className="inline-flex p-3 bg-[var(--primary)] rounded-2xl mb-4" aria-hidden="true">
+          <div
+            className="inline-flex p-3 bg-[var(--primary)] rounded-2xl mb-4"
+            aria-hidden="true"
+          >
             <Printer className="text-[var(--primary-foreground)] w-8 h-8" />
           </div>
           <h1 className="text-4xl font-display font-bold text-[var(--foreground)] tracking-tight">
@@ -44,10 +46,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="paper-card p-8 space-y-6"
-        >
+        <form onSubmit={handleSubmit} className="paper-card p-8 space-y-6">
           <div className="space-y-2">
             <label
               htmlFor="username"
@@ -91,7 +90,10 @@ export default function LoginPage() {
             className="w-full h-12 bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm rounded-xl hover:bg-[var(--primary)]/90 transition-all disabled:opacity-50 flex items-center justify-center gap-2 focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none"
           >
             {isLoading ? (
-              <Loader2 className="w-5 h-5 motion-safe:animate-spin" aria-hidden="true" />
+              <Loader2
+                className="w-5 h-5 motion-safe:animate-spin"
+                aria-hidden="true"
+              />
             ) : (
               'MASUK'
             )}

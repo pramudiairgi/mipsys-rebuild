@@ -32,21 +32,63 @@ interface StatusConfig {
 }
 
 const statusConfig: Record<string, StatusConfig> = {
-  WAITING_CHECK:   { label: 'Pending',          variant: 'outline', className: 'bg-[var(--accent)]/10 text-[var(--accent)] border-[var(--accent)]/30' },
-  CHECK:           { label: 'Check',            variant: 'outline', className: 'bg-violet-500/10 text-violet-400 border-violet-500/30' },
-  WAITING_APPROVE: { label: 'Menunggu Approve', variant: 'outline', className: 'bg-[var(--primary)]/10 text-[var(--primary)] border-[var(--primary)]/30' },
-  SERVICE:         { label: 'In Service',       variant: 'outline', className: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30' },
-  AWAITING_PARTS:  { label: 'Menunggu Part',    variant: 'outline', className: 'bg-orange-500/10 text-orange-400 border-orange-500/30' },
-  DONE:            { label: 'Ready',            variant: 'outline', className: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' },
-  CLOSED:          { label: 'Closed',           variant: 'outline', className: 'bg-slate-500/10 text-slate-400 border-slate-500/30' },
-  CANCEL:          { label: 'Cancelled',        variant: 'outline', className: 'bg-[var(--destructive)]/10 text-[var(--destructive)] border-[var(--destructive)]/30' },
-  CANCELLED:       { label: 'Cancelled',        variant: 'outline', className: 'bg-[var(--destructive)]/10 text-[var(--destructive)] border-[var(--destructive)]/30' },
+  WAITING_CHECK: {
+    label: 'Pending',
+    variant: 'outline',
+    className:
+      'bg-[var(--accent)]/10 text-[var(--accent)] border-[var(--accent)]/30',
+  },
+  CHECK: {
+    label: 'Check',
+    variant: 'outline',
+    className: 'bg-violet-500/10 text-violet-400 border-violet-500/30',
+  },
+  WAITING_APPROVE: {
+    label: 'Menunggu Approve',
+    variant: 'outline',
+    className:
+      'bg-[var(--primary)]/10 text-[var(--primary)] border-[var(--primary)]/30',
+  },
+  SERVICE: {
+    label: 'In Service',
+    variant: 'outline',
+    className: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30',
+  },
+  AWAITING_PARTS: {
+    label: 'Menunggu Part',
+    variant: 'outline',
+    className: 'bg-orange-500/10 text-orange-400 border-orange-500/30',
+  },
+  DONE: {
+    label: 'Ready',
+    variant: 'outline',
+    className: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
+  },
+  CLOSED: {
+    label: 'Closed',
+    variant: 'outline',
+    className: 'bg-slate-500/10 text-slate-400 border-slate-500/30',
+  },
+  CANCEL: {
+    label: 'Cancelled',
+    variant: 'outline',
+    className:
+      'bg-[var(--destructive)]/10 text-[var(--destructive)] border-[var(--destructive)]/30',
+  },
+  CANCELLED: {
+    label: 'Cancelled',
+    variant: 'outline',
+    className:
+      'bg-[var(--destructive)]/10 text-[var(--destructive)] border-[var(--destructive)]/30',
+  },
 };
 
 function formatDate(dateStr: string) {
   if (!dateStr) return '-';
   return new Date(dateStr).toLocaleDateString('id-ID', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
   });
 }
 
@@ -54,13 +96,17 @@ const columns = [
   {
     header: 'No. SR',
     cell: (sr: ServiceRequest) => (
-      <span className="font-bold text-[var(--foreground)] font-mono text-sm">{sr.ticketNumber}</span>
+      <span className="font-bold text-[var(--foreground)] font-mono text-sm">
+        {sr.ticketNumber}
+      </span>
     ),
   },
   {
     header: 'Pelanggan',
     cell: (sr: ServiceRequest) => (
-      <span className="font-medium text-[var(--foreground)]/80">{sr.customerName}</span>
+      <span className="font-medium text-[var(--foreground)]/80">
+        {sr.customerName}
+      </span>
     ),
   },
   {
@@ -72,7 +118,10 @@ const columns = [
   {
     header: 'Serial',
     cell: (sr: ServiceRequest) => (
-      <Badge variant="outline" className="font-mono text-[9px] font-black bg-[var(--primary)]/10 text-[var(--primary)] border-none">
+      <Badge
+        variant="outline"
+        className="font-mono text-[9px] font-black bg-[var(--primary)]/10 text-[var(--primary)] border-none"
+      >
         {sr.serialNumber || '-'}
       </Badge>
     ),
@@ -91,7 +140,9 @@ const columns = [
       }
       return (
         <div className="flex justify-center">
-          <Badge variant={cfg.variant} className={cfg.className}>{cfg.label}</Badge>
+          <Badge variant={cfg.variant} className={cfg.className}>
+            {cfg.label}
+          </Badge>
         </div>
       );
     },
@@ -99,7 +150,9 @@ const columns = [
   {
     header: 'Tanggal',
     cell: (sr: ServiceRequest) => (
-      <span className="text-xs text-[var(--muted-foreground)] font-mono">{formatDate(sr.incomingDate)}</span>
+      <span className="text-xs text-[var(--muted-foreground)] font-mono">
+        {formatDate(sr.incomingDate)}
+      </span>
     ),
   },
   {
@@ -178,8 +231,13 @@ export function SrDashboard() {
         loadingContent={
           <div className="flex justify-center py-32">
             <div className="flex flex-col items-center gap-4">
-              <Loader2 className="h-10 w-10 motion-safe:animate-spin text-[var(--primary)]/40" aria-hidden="true" />
-              <p className="micro-label text-[var(--muted-foreground)] animate-pulse">Memuat data…</p>
+              <Loader2
+                className="h-10 w-10 motion-safe:animate-spin text-[var(--primary)]/40"
+                aria-hidden="true"
+              />
+              <p className="micro-label text-[var(--muted-foreground)] animate-pulse">
+                Memuat data…
+              </p>
             </div>
           </div>
         }
@@ -196,7 +254,9 @@ export function SrDashboard() {
         footer={
           <div className="flex items-center justify-between px-2 w-full">
             <p className="micro-label text-[var(--muted-foreground)]">
-              Menampilkan <span className="text-[var(--foreground)]">{data.length}</span> catatan
+              Menampilkan{' '}
+              <span className="text-[var(--foreground)]">{data.length}</span>{' '}
+              catatan
             </p>
             <div className="flex items-center gap-2">
               <Button

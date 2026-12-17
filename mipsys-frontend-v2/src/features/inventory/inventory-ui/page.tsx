@@ -239,8 +239,12 @@ export default function InventoryPage() {
           footer={
             <div className="flex flex-col sm:flex-row justify-between items-center gap-4 w-full">
               <p className="text-xs font-black text-[var(--muted-foreground)] uppercase tracking-wider">
-                Halaman <span className="text-[var(--foreground)]">{currentPage}</span>{' '}
-                dari <span className="text-[var(--muted-foreground)]">{totalPages}</span>
+                Halaman{' '}
+                <span className="text-[var(--foreground)]">{currentPage}</span>{' '}
+                dari{' '}
+                <span className="text-[var(--muted-foreground)]">
+                  {totalPages}
+                </span>
               </p>
               <div className="flex items-center gap-2">
                 <Button
@@ -296,7 +300,11 @@ export default function InventoryPage() {
 
       <footer className="pt-6 border-t border-border flex flex-col md:flex-row justify-between items-center gap-4 text-[10px] font-black text-[var(--muted-foreground)] uppercase tracking-widest text-center md:text-left">
         <div className="flex items-center gap-2">
-          <Globe size={12} className="text-[var(--primary)]" aria-hidden="true" />
+          <Globe
+            size={12}
+            className="text-[var(--primary)]"
+            aria-hidden="true"
+          />
           Central Java, Indonesia
         </div>
         <p className="text-[var(--muted-foreground)]">

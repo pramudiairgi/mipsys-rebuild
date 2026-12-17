@@ -39,7 +39,8 @@ export const useOrderParts = (serviceRequestId: number | null) => {
       toast.success('Part berhasil ditambahkan');
       await fetchParts();
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Gagal menambahkan part';
+      const message =
+        error instanceof Error ? error.message : 'Gagal menambahkan part';
       toast.error(message);
       throw error;
     }

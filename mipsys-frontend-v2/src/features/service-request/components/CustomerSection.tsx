@@ -22,7 +22,7 @@ export function CustomerSection({ form }: CustomerSectionProps) {
       <SectionHeader
         number="01"
         title="Informasi Pelanggan"
-        icon={        <User size={18} className="text-[var(--muted-foreground)]" />}
+        icon={<User size={18} className="text-[var(--muted-foreground)]" />}
       />
 
       <div className="p-8 space-y-6">
@@ -70,7 +70,7 @@ function NameField({ form }: { form: UseFormReturn<any> }) {
       name="customerName"
       render={({ field }) => (
         <FormItem>
-            <FormLabel className="micro-label text-[var(--muted-foreground)]">
+          <FormLabel className="micro-label text-[var(--muted-foreground)]">
             Nama Lengkap / Instansi
           </FormLabel>
           <FormControl>
@@ -94,7 +94,7 @@ function PhoneField({ form }: { form: UseFormReturn<any> }) {
       name="phone"
       render={({ field }) => (
         <FormItem>
-            <FormLabel className="micro-label text-[var(--muted-foreground)]">
+          <FormLabel className="micro-label text-[var(--muted-foreground)]">
             WhatsApp / Telepon
           </FormLabel>
           <FormControl>
@@ -125,7 +125,7 @@ function AddressField({ form }: { form: UseFormReturn<any> }) {
       name="address"
       render={({ field }) => (
         <FormItem>
-            <FormLabel className="micro-label text-[var(--muted-foreground)]">
+          <FormLabel className="micro-label text-[var(--muted-foreground)]">
             Alamat Lengkap
           </FormLabel>
           <FormControl>

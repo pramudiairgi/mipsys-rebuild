@@ -3,10 +3,7 @@ import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
 import { Button } from '@/src/components/ui/button';
 import { Badge } from '@/src/components/ui/badge';
-import {
-  TableRow,
-  TableCell,
-} from '@/src/components/ui/table';
+import { TableRow, TableCell } from '@/src/components/ui/table';
 import { ServiceRequest } from '@/src/features/service-request/types';
 import { getStatusConfig, formatServiceDate } from './status-config';
 
@@ -41,13 +38,17 @@ function TicketCell({ ticketNumber }: { ticketNumber: string }) {
 
 function CustomerCell({ name }: { name: string }) {
   return (
-    <TableCell className="font-bold text-[var(--foreground)]/80">{name}</TableCell>
+    <TableCell className="font-bold text-[var(--foreground)]/80">
+      {name}
+    </TableCell>
   );
 }
 
 function ModelCell({ modelName }: { modelName: string }) {
   return (
-    <TableCell className="text-[var(--muted-foreground)] font-medium">{modelName}</TableCell>
+    <TableCell className="text-[var(--muted-foreground)] font-medium">
+      {modelName}
+    </TableCell>
   );
 }
 
@@ -69,7 +70,11 @@ function TypeCell({ serviceType }: { serviceType: string }) {
   );
 }
 
-function StatusCell({ config }: { config: ReturnType<typeof getStatusConfig> }) {
+function StatusCell({
+  config,
+}: {
+  config: ReturnType<typeof getStatusConfig>;
+}) {
   return (
     <TableCell className="text-center">
       <Badge

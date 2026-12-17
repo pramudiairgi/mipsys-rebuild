@@ -29,7 +29,9 @@ export function DeviceSection({ form }: DeviceSectionProps) {
       <SectionHeader
         number="02"
         title="Detail Unit & Masalah"
-        icon={        <AlertCircle size={18} className="text-[var(--muted-foreground)]" />}
+        icon={
+          <AlertCircle size={18} className="text-[var(--muted-foreground)]" />
+        }
       />
 
       <div className="p-8 space-y-6">
@@ -84,7 +86,7 @@ function ModelField({ form }: { form: UseFormReturn<any> }) {
       name="modelName"
       render={({ field }) => (
         <FormItem>
-            <FormLabel className="micro-label text-[var(--muted-foreground)]">
+          <FormLabel className="micro-label text-[var(--muted-foreground)]">
             Model Mesin
           </FormLabel>
           <FormControl>
@@ -108,7 +110,7 @@ function SerialField({ form }: { form: UseFormReturn<any> }) {
       name="serialNumber"
       render={({ field }) => (
         <FormItem>
-            <FormLabel className="micro-label text-[var(--muted-foreground)]">
+          <FormLabel className="micro-label text-[var(--muted-foreground)]">
             Serial Number (S/N)
           </FormLabel>
           <FormControl>
@@ -132,7 +134,7 @@ function ProblemField({ form }: { form: UseFormReturn<any> }) {
       name="problemDescription"
       render={({ field }) => (
         <FormItem>
-            <FormLabel className="micro-label text-[var(--muted-foreground)]">
+          <FormLabel className="micro-label text-[var(--muted-foreground)]">
             Keluhan Pelanggan
           </FormLabel>
           <FormControl>
@@ -165,7 +167,7 @@ function ServiceTypeField({ form }: { form: UseFormReturn<any> }) {
       name="serviceType"
       render={({ field }) => (
         <FormItem>
-            <FormLabel className="micro-label text-[var(--muted-foreground)]">
+          <FormLabel className="micro-label text-[var(--muted-foreground)]">
             Tipe Service
           </FormLabel>
           <Select onValueChange={field.onChange} defaultValue={field.value}>
@@ -193,7 +195,7 @@ function CustomerTypeField({ form }: { form: UseFormReturn<any> }) {
       name="customerType"
       render={({ field }) => (
         <FormItem>
-            <FormLabel className="micro-label text-[var(--muted-foreground)]">
+          <FormLabel className="micro-label text-[var(--muted-foreground)]">
             Tipe Pelanggan
           </FormLabel>
           <Select onValueChange={field.onChange} defaultValue={field.value}>

@@ -29,7 +29,8 @@ import { srApi } from '@/src/features/service-request/api/sr-api';
 const statusStyles: Record<string, string> = {
   PAID: 'bg-[var(--accent)]/15 text-[var(--accent)] border-accent/30',
   UNPAID: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-  OVERDUE: 'bg-[var(--destructive)]/10 text-[var(--destructive)] border-destructive/30',
+  OVERDUE:
+    'bg-[var(--destructive)]/10 text-[var(--destructive)] border-destructive/30',
 };
 
 export default function FinancePage() {
@@ -80,7 +81,8 @@ export default function FinancePage() {
       refetch();
       refetchStats();
     } catch (e: any) {
-      const msg = e?.response?.data?.message || e?.message || 'Gagal menutup tiket';
+      const msg =
+        e?.response?.data?.message || e?.message || 'Gagal menutup tiket';
       toast.error(Array.isArray(msg) ? msg.join(', ') : msg);
     } finally {
       setClosingTicket(null);
@@ -229,7 +231,9 @@ export default function FinancePage() {
             <div className="p-2 bg-[var(--destructive)]/10 text-[var(--destructive)] rounded-xl w-fit mb-2">
               <AlertCircle size={16} />
             </div>
-            <p className="micro-label text-[var(--muted-foreground)]">Tagihan Overdue</p>
+            <p className="micro-label text-[var(--muted-foreground)]">
+              Tagihan Overdue
+            </p>
             <h3 className="text-2xl font-black text-[var(--foreground)] tracking-tighter">
               {stats.overdueCount}
             </h3>
@@ -242,7 +246,9 @@ export default function FinancePage() {
           value={search}
           onChange={(v) => {
             setSearch(v);
-            router.replace(v ? `/finance?search=${encodeURIComponent(v)}` : '/finance');
+            router.replace(
+              v ? `/finance?search=${encodeURIComponent(v)}` : '/finance',
+            );
           }}
           placeholder="Cari No. Invoice atau Nama Klien..."
         />
@@ -294,7 +300,6 @@ export default function FinancePage() {
           </div>
         </div>
       )}
-
     </div>
   );
 }

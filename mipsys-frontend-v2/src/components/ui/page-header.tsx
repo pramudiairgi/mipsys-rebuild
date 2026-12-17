@@ -10,7 +10,12 @@ interface PageHeaderProps {
   children?: ReactNode;
 }
 
-export function PageHeader({ title, subtitle, badge, children }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  subtitle,
+  badge,
+  children,
+}: PageHeaderProps) {
   return (
     <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
       <div className="space-y-1.5">
@@ -23,7 +28,9 @@ export function PageHeader({ title, subtitle, badge, children }: PageHeaderProps
           {title}
         </h1>
         {subtitle && (
-          <p className="text-sm text-[var(--muted-foreground)] font-bold italic">{subtitle}</p>
+          <p className="text-sm text-[var(--muted-foreground)] font-bold italic">
+            {subtitle}
+          </p>
         )}
       </div>
       {children && <div className="flex gap-2 shrink-0">{children}</div>}

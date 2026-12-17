@@ -53,7 +53,8 @@ export function SubstitutePartPanel({
       setSearching(true);
       try {
         const result = await orderPartsApi.searchParts(query);
-        if (active) setParts(Array.isArray(result) ? (result as CatalogPart[]) : []);
+        if (active)
+          setParts(Array.isArray(result) ? (result as CatalogPart[]) : []);
       } catch {
         if (active) setParts([]);
       } finally {
@@ -140,7 +141,11 @@ export function SubstitutePartPanel({
           className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-[var(--foreground)]"
         />
         {searching && (
-          <Loader2 size={14} className="motion-safe:animate-spin" aria-hidden="true" />
+          <Loader2
+            size={14}
+            className="motion-safe:animate-spin"
+            aria-hidden="true"
+          />
         )}
         {visibleParts.length > 0 && (
           <ul className="max-h-40 overflow-y-auto rounded-lg border border-border/40 divide-y divide-border/20">

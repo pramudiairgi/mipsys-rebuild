@@ -152,8 +152,10 @@ function ActionButton({
 }) {
   const colorClasses = {
     blue: 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary)]/90',
-    emerald: 'bg-[var(--accent)] text-[var(--accent-foreground)] hover:bg-[var(--accent)]/90',
-    slate: 'bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--accent)]/20 border border-border/30',
+    emerald:
+      'bg-[var(--accent)] text-[var(--accent-foreground)] hover:bg-[var(--accent)]/90',
+    slate:
+      'bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--accent)]/20 border border-border/30',
   };
 
   return (
@@ -182,7 +184,11 @@ function EditToggle({
           : 'bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--primary)]/20 border border-border/30 shadow-lg'
       }`}
     >
-      {isEditing ? <X size={16} aria-hidden="true" /> : <Edit3 size={16} aria-hidden="true" />}
+      {isEditing ? (
+        <X size={16} aria-hidden="true" />
+      ) : (
+        <Edit3 size={16} aria-hidden="true" />
+      )}
       {isEditing ? 'CANCEL' : 'EDIT'}
     </button>
   );

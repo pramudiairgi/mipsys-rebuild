@@ -247,7 +247,11 @@ export function CompanyProfilePanel({
                     className="h-full w-full object-contain p-1"
                   />
                 ) : (
-                  <Building2 size={28} className="text-[var(--muted-foreground)]" aria-hidden="true" />
+                  <Building2
+                    size={28}
+                    className="text-[var(--muted-foreground)]"
+                    aria-hidden="true"
+                  />
                 )}
               </div>
               <div className="space-y-2">
@@ -257,7 +261,11 @@ export function CompanyProfilePanel({
                   }`}
                 >
                   {logoBusy ? (
-                    <Loader2 size={14} className="motion-safe:animate-spin" aria-hidden="true" />
+                    <Loader2
+                      size={14}
+                      className="motion-safe:animate-spin"
+                      aria-hidden="true"
+                    />
                   ) : (
                     <Upload size={14} aria-hidden="true" />
                   )}
@@ -300,7 +308,8 @@ export function CompanyProfilePanel({
               {[form.address, form.city].filter(Boolean).join(', ') || 'Alamat'}
             </p>
             <p className="text-[10px] text-[var(--muted-foreground)]">
-              {[form.phone, form.email].filter(Boolean).join(' | ') || 'Telepon'}
+              {[form.phone, form.email].filter(Boolean).join(' | ') ||
+                'Telepon'}
             </p>
             {form.npwp && (
               <p className="text-[10px] text-[var(--muted-foreground)]">
@@ -319,7 +328,11 @@ export function CompanyProfilePanel({
             className="h-12 rounded-2xl bg-[var(--primary)] hover:bg-[var(--primary)]/90 font-black text-xs uppercase tracking-widest px-8 border-none"
           >
             {saving ? (
-              <Loader2 size={16} className="motion-safe:animate-spin" aria-hidden="true" />
+              <Loader2
+                size={16}
+                className="motion-safe:animate-spin"
+                aria-hidden="true"
+              />
             ) : (
               <Check size={16} aria-hidden="true" />
             )}

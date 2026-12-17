@@ -17,7 +17,12 @@ interface QuotePrintTemplateProps {
   serviceFee: number;
   partFee: number;
   ppnRate?: number;
-  ppnConfig?: { ppnRate: number; ppnFormula?: string; ppnRounding?: string; ppnInclusive?: boolean };
+  ppnConfig?: {
+    ppnRate: number;
+    ppnFormula?: string;
+    ppnRounding?: string;
+    ppnInclusive?: boolean;
+  };
   /** Identitas perusahaan dari master; fallback dipakai bila belum dimuat. */
   company?: {
     name: string;
@@ -32,13 +37,28 @@ export const QuotePrintTemplate = React.forwardRef<
   HTMLDivElement,
   QuotePrintTemplateProps
 >((props, ref) => {
-  const { ticketNumber, parts, serviceFee, partFee, ppnRate = 11, ppnConfig, company } = props;
-  const cfg = ppnConfig || { ppnRate, ppnFormula: 'EXCLUSIVE', ppnRounding: 'HALF_UP', ppnInclusive: false };
+  const {
+    ticketNumber,
+    parts,
+    serviceFee,
+    partFee,
+    ppnRate = 11,
+    ppnConfig,
+    company,
+  } = props;
+  const cfg = ppnConfig || {
+    ppnRate,
+    ppnFormula: 'EXCLUSIVE',
+    ppnRounding: 'HALF_UP',
+    ppnInclusive: false,
+  };
 
   const crmData = {
     companyName: company?.name || 'MiPSys',
     companyAddress: company?.address || 'Jl. Raya Service No. 1',
-    companyPhone: [company?.phone, company?.email].filter(Boolean).join(' | ') || '(021) 1234-5678',
+    companyPhone:
+      [company?.phone, company?.email].filter(Boolean).join(' | ') ||
+      '(021) 1234-5678',
     companyLogoUrl: company?.logoUrl ?? null,
     ticketNumber,
     date: new Date().toLocaleDateString('id-ID', {
@@ -55,9 +75,12 @@ export const QuotePrintTemplate = React.forwardRef<
   let grandTotal: number;
   if (inclusive) {
     grandTotal = subtotal;
-    ppn = Number((grandTotal * rate / (100 + rate)).toFixed(2));
+    ppn = Number(((grandTotal * rate) / (100 + rate)).toFixed(2));
   } else {
-    ppn = cfg.ppnRounding === 'NONE' ? subtotal * rate / 100 : Math.round(subtotal * rate / 100);
+    ppn =
+      cfg.ppnRounding === 'NONE'
+        ? (subtotal * rate) / 100
+        : Math.round((subtotal * rate) / 100);
     grandTotal = subtotal + ppn;
   }
 
@@ -82,11 +105,13 @@ export const QuotePrintTemplate = React.forwardRef<
             />
           )}
           <div>
-          <h1 className="text-3xl font-black text-stone-900 uppercase tracking-tight">
-            {crmData.companyName}
-          </h1>
-          <p className="text-xs text-stone-500 mt-1">{crmData.companyAddress}</p>
-          <p className="text-xs text-stone-500">{crmData.companyPhone}</p>
+            <h1 className="text-3xl font-black text-stone-900 uppercase tracking-tight">
+              {crmData.companyName}
+            </h1>
+            <p className="text-xs text-stone-500 mt-1">
+              {crmData.companyAddress}
+            </p>
+            <p className="text-xs text-stone-500">{crmData.companyPhone}</p>
           </div>
         </div>
         <div className="text-right">
@@ -133,10 +158,7 @@ export const QuotePrintTemplate = React.forwardRef<
       </p>
 
       {/* Rincian Biaya */}
-      <table
-        className="w-full mb-6"
-        style={{ borderCollapse: 'collapse' }}
-      >
+      <table className="w-full mb-6" style={{ borderCollapse: 'collapse' }}>
         <thead>
           <tr>
             <th className="w-8 text-center border border-stone-300 bg-stone-100 px-3 py-2 text-[10px] font-extrabold uppercase text-stone-500">
@@ -167,9 +189,7 @@ export const QuotePrintTemplate = React.forwardRef<
                 {part.isSubstitute && (
                   <span className="block mt-1 text-[9px] font-bold uppercase tracking-wide text-amber-700">
                     Substitusi
-                    {part.substituteReason
-                      ? ` — ${part.substituteReason}`
-                      : ''}
+                    {part.substituteReason ? ` — ${part.substituteReason}` : ''}
                   </span>
                 )}
               </td>
@@ -181,9 +201,9 @@ export const QuotePrintTemplate = React.forwardRef<
               </td>
               <td className="text-right font-semibold border border-stone-300 px-3 py-2 text-xs">
                 Rp{' '}
-                {(Number(part.priceAtAction ?? 0) * part.quantity).toLocaleString(
-                  'id-ID',
-                )}
+                {(
+                  Number(part.priceAtAction ?? 0) * part.quantity
+                ).toLocaleString('id-ID')}
               </td>
             </tr>
           ))}
@@ -282,13 +302,38 @@ function numberToWords(num: number): string {
   if (num === 0) return 'Nol Rupiah';
   const units = ['', 'Ribu', 'Juta', 'Miliar', 'Triliun'];
   const ones = [
-    '', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan',
-    'Sembilan', 'Sepuluh', 'Sebelas', 'Duabelas', 'Tigabelas', 'Empatbelas',
-    'Limabelas', 'Enambelas', 'Tujuhbelas', 'Delapanbelas', 'Sembilanbelas',
+    '',
+    'Satu',
+    'Dua',
+    'Tiga',
+    'Empat',
+    'Lima',
+    'Enam',
+    'Tujuh',
+    'Delapan',
+    'Sembilan',
+    'Sepuluh',
+    'Sebelas',
+    'Duabelas',
+    'Tigabelas',
+    'Empatbelas',
+    'Limabelas',
+    'Enambelas',
+    'Tujuhbelas',
+    'Delapanbelas',
+    'Sembilanbelas',
   ];
   const tens = [
-    '', '', 'Dua Puluh', 'Tiga Puluh', 'Empat Puluh', 'Lima Puluh',
-    'Enam Puluh', 'Tujuh Puluh', 'Delapan Puluh', 'Sembilan Puluh',
+    '',
+    '',
+    'Dua Puluh',
+    'Tiga Puluh',
+    'Empat Puluh',
+    'Lima Puluh',
+    'Enam Puluh',
+    'Tujuh Puluh',
+    'Delapan Puluh',
+    'Sembilan Puluh',
   ];
 
   function convert(n: number): string {
@@ -304,8 +349,12 @@ function numberToWords(num: number): string {
       const divisor = Math.pow(1000, i);
       if (n < divisor * 1000) {
         const prefix =
-          n < divisor * 10 && i === 1 ? 'Se' : convert(Math.floor(n / divisor)) + ' ';
-        return prefix + units[i] + (n % divisor ? ' ' + convert(n % divisor) : '');
+          n < divisor * 10 && i === 1
+            ? 'Se'
+            : convert(Math.floor(n / divisor)) + ' ';
+        return (
+          prefix + units[i] + (n % divisor ? ' ' + convert(n % divisor) : '')
+        );
       }
     }
     return '';

@@ -41,7 +41,8 @@ apiClient.interceptors.response.use(
       }
 
       try {
-        const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+        const baseUrl =
+          process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
         const res = await axios.post(`${baseUrl}/auth/refresh`, {
           refreshToken,
         });

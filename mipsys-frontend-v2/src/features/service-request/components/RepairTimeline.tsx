@@ -79,16 +79,12 @@ function TimelineStep({
           {step.icon}
         </div>
         {!isLast && (
-          <div
-            className={`w-0.5 h-12 ${getLineColor(step.status)}`}
-          />
+          <div className={`w-0.5 h-12 ${getLineColor(step.status)}`} />
         )}
       </div>
 
       <div className="pt-2 flex-1">
-        <p
-          className={`text-sm font-black ${getTextColor(step.status)}`}
-        >
+        <p className={`text-sm font-black ${getTextColor(step.status)}`}>
           {step.label}
         </p>
         {step.date && (

@@ -10,7 +10,12 @@ interface SearchBarProps {
   placeholder?: string;
 }
 
-export function SearchBar({ value, onChange, onSubmit, placeholder = 'Cari data...' }: SearchBarProps) {
+export function SearchBar({
+  value,
+  onChange,
+  onSubmit,
+  placeholder = 'Cari data...',
+}: SearchBarProps) {
   const input = (
     <div className="relative flex-1">
       <Search

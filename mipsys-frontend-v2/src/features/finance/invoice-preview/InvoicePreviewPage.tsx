@@ -3,7 +3,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { usePrintCompany } from '@/src/lib/use-print-company';
 import { useReactToPrint } from 'react-to-print';
-import { InvoicePrintTemplate, InvoicePrintItem } from '@/src/components/layout/InvoicePrintTemplate';
+import {
+  InvoicePrintTemplate,
+  InvoicePrintItem,
+} from '@/src/components/layout/InvoicePrintTemplate';
 import { financeApi } from '@/src/features/finance/api/finance-api';
 import { srApi } from '@/src/features/service-request/api/sr-api';
 import { calcInvoice } from '@/src/lib/invoice-calc';
@@ -32,22 +35,32 @@ export default function InvoicePreviewPage() {
   const [ticketInput, setTicketInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [selectedInvoice, setSelectedInvoice] = useState<LoadedInvoice | null>(null);
-  const [srParts, setSrParts] = useState<Array<{ partName: string; quantity: number; unitPrice: string }>>([]);
-  const [srCustomer, setSrCustomer] = useState<{ name: string; address: string; phone: string } | null>(null);
+  const [selectedInvoice, setSelectedInvoice] = useState<LoadedInvoice | null>(
+    null,
+  );
+  const [srParts, setSrParts] = useState<
+    Array<{ partName: string; quantity: number; unitPrice: string }>
+  >([]);
+  const [srCustomer, setSrCustomer] = useState<{
+    name: string;
+    address: string;
+    phone: string;
+  } | null>(null);
 
   const printRef = useRef<HTMLDivElement>(null);
 
   const handlePrint = useReactToPrint({
     contentRef: printRef,
-    documentTitle: selectedInvoice ? `Invoice-${selectedInvoice.invoiceNumber}` : 'Invoice-Mipsys',
+    documentTitle: selectedInvoice
+      ? `Invoice-${selectedInvoice.invoiceNumber}`
+      : 'Invoice-Mipsys',
   });
 
   useEffect(() => {
     async function loadList() {
       try {
         const data = await financeApi.getAll();
-        const list = Array.isArray(data) ? data : (data.data || []);
+        const list = Array.isArray(data) ? data : data.data || [];
         setInvoices(list);
         if (list.length > 0) {
           setSelectedId(String(list[0].id));
@@ -119,7 +132,13 @@ export default function InvoicePreviewPage() {
           ticketNumber: ticket,
           clientName: sr.customerName || 'Pelanggan',
           serviceFee: String(serviceFee),
-          partFee: String(parts.reduce((s: number, p: { quantity: number; unitPrice: string }) => s + Number(p.quantity) * Number(p.unitPrice), 0)),
+          partFee: String(
+            parts.reduce(
+              (s: number, p: { quantity: number; unitPrice: string }) =>
+                s + Number(p.quantity) * Number(p.unitPrice),
+              0,
+            ),
+          ),
           ppn: '0',
           ppnRate: '11',
           total: '0',
@@ -134,7 +153,9 @@ export default function InvoicePreviewPage() {
           address: sr.customerAddress || sr.address || '',
           phone: sr.customerPhone || sr.phone || '',
         });
-        setError('Invoice belum dibuat untuk tiket ini — menampilkan preview dari data Service Request real (tanpa dummy).');
+        setError(
+          'Invoice belum dibuat untuk tiket ini — menampilkan preview dari data Service Request real (tanpa dummy).',
+        );
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Tiket tidak ditemukan';
@@ -220,23 +241,36 @@ export default function InvoicePreviewPage() {
     total: serverAmounts?.total ?? 0,
   };
 
-  const TERBILANG = React.useMemo(() => terbilang(printable.total), [printable.total]);
+  const TERBILANG = React.useMemo(
+    () => terbilang(printable.total),
+    [printable.total],
+  );
 
   return (
     <div className="min-h-screen bg-[#f8f7f5] p-4 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-6xl space-y-6">
         {/* HEADER CONTROL — not printed */}
         <div className="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 sm:p-6">
-          <h1 className="text-xl font-black tracking-tight text-stone-900">Preview Invoice V2 — Data Real</h1>
+          <h1 className="text-xl font-black tracking-tight text-stone-900">
+            Preview Invoice V2 — Data Real
+          </h1>
           <p className="text-xs font-medium text-stone-700 mt-1">
-            Ambil data langsung dari <span className="font-bold text-stone-900">financeApi.getById</span> +{' '}
-            <span className="font-bold text-stone-900">srApi.getDetail(ticket)</span> — tanpa hardcode RAM 8GB DDR4. Kalkulasi
-            sistematis: Subtotal + PPN 11% + Grand Total, terbilang otomatis bebas typo.
+            Ambil data langsung dari{' '}
+            <span className="font-bold text-stone-900">financeApi.getById</span>{' '}
+            +{' '}
+            <span className="font-bold text-stone-900">
+              srApi.getDetail(ticket)
+            </span>{' '}
+            — tanpa hardcode RAM 8GB DDR4. Kalkulasi sistematis: Subtotal + PPN
+            11% + Grand Total, terbilang otomatis bebas typo.
           </p>
 
           <div className="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div>
-              <label htmlFor="invoice-select" className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-700">
+              <label
+                htmlFor="invoice-select"
+                className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-700"
+              >
                 Pilih Invoice (real)
               </label>
               <select
@@ -255,9 +289,15 @@ export default function InvoicePreviewPage() {
               </select>
             </div>
 
-            <form onSubmit={handleTicketSearch} className="lg:col-span-2 flex gap-2 items-end">
+            <form
+              onSubmit={handleTicketSearch}
+              className="lg:col-span-2 flex gap-2 items-end"
+            >
               <div className="flex-1">
-                <label htmlFor="ticket-input" className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-700">
+                <label
+                  htmlFor="ticket-input"
+                  className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-700"
+                >
                   Atau cari by Tiket (preview SR)
                 </label>
                 <input
@@ -305,30 +345,53 @@ export default function InvoicePreviewPage() {
           {selectedInvoice && (
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl bg-stone-900 p-4 text-white">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-300">Subtotal</p>
-                <p className="text-sm font-bold">Rp {printable.subtotal.toLocaleString('id-ID')}</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-300">
+                  Subtotal
+                </p>
+                <p className="text-sm font-bold">
+                  Rp {printable.subtotal.toLocaleString('id-ID')}
+                </p>
               </div>
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-300">PPN {selectedInvoice?.ppnRate ?? 11}%</p>
-                <p className="text-sm font-bold">Rp {printable.ppn.toLocaleString('id-ID')}</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-300">
+                  PPN {selectedInvoice?.ppnRate ?? 11}%
+                </p>
+                <p className="text-sm font-bold">
+                  Rp {printable.ppn.toLocaleString('id-ID')}
+                </p>
               </div>
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-300">Grand Total</p>
-                <p className="text-sm font-black">Rp {printable.total.toLocaleString('id-ID')}</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-300">
+                  Grand Total
+                </p>
+                <p className="text-sm font-black">
+                  Rp {printable.total.toLocaleString('id-ID')}
+                </p>
               </div>
               <div className="col-span-2 sm:col-span-1">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-300">Terbilang</p>
-                <p className="text-[11px] font-medium italic leading-tight text-stone-200">“{TERBILANG}”</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-300">
+                  Terbilang
+                </p>
+                <p className="text-[11px] font-medium italic leading-tight text-stone-200">
+                  “{TERBILANG}”
+                </p>
               </div>
             </div>
           )}
 
           {error && (
-            <p className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-medium text-amber-900" role="alert">
+            <p
+              className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-medium text-amber-900"
+              role="alert"
+            >
               {error}
             </p>
           )}
-          {loading && <p className="mt-3 text-xs font-medium text-stone-700">Memuat data real...</p>}
+          {loading && (
+            <p className="mt-3 text-xs font-medium text-stone-700">
+              Memuat data real...
+            </p>
+          )}
         </div>
 
         {/* INVOICE PAPER — printable */}
@@ -338,7 +401,9 @@ export default function InvoicePreviewPage() {
               <InvoicePrintTemplate
                 ref={printRef}
                 invoiceNumber={selectedInvoice.invoiceNumber}
-                invoiceDate={new Date(selectedInvoice.invoiceDate).toLocaleDateString('id-ID', {
+                invoiceDate={new Date(
+                  selectedInvoice.invoiceDate,
+                ).toLocaleDateString('id-ID', {
                   year: 'numeric',
                   month: 'long',
                   day: 'numeric',
@@ -363,37 +428,69 @@ export default function InvoicePreviewPage() {
                 }
                 items={templateItems}
                 ppnRate={Number(selectedInvoice.ppnRate || 11)}
-                paymentMethod={(selectedInvoice.paymentMethod as 'CASH' | 'TRANSFER' | 'QRIS') || undefined}
+                paymentMethod={
+                  (selectedInvoice.paymentMethod as
+                    'CASH' | 'TRANSFER' | 'QRIS') || undefined
+                }
                 notes={selectedInvoice.notes}
               />
             </div>
           </div>
         ) : (
           <div className="bg-white rounded-2xl border border-dashed border-stone-300 p-12 text-center">
-            <p className="text-sm font-semibold text-stone-900">Belum ada data dipilih</p>
+            <p className="text-sm font-semibold text-stone-900">
+              Belum ada data dipilih
+            </p>
             <p className="text-xs font-medium text-stone-700 mt-1">
-              Pilih invoice dari dropdown atau masukkan nomor tiket untuk preview real.
+              Pilih invoice dari dropdown atau masukkan nomor tiket untuk
+              preview real.
             </p>
           </div>
         )}
 
         {/* WCAG NOTE */}
         <div className="rounded-xl bg-white border border-stone-200 p-4">
-          <h2 className="text-xs font-black uppercase tracking-[0.2em] text-stone-700">Aksesibilitas & Revisi Ketentuan</h2>
+          <h2 className="text-xs font-black uppercase tracking-[0.2em] text-stone-700">
+            Aksesibilitas & Revisi Ketentuan
+          </h2>
           <ul className="mt-2 text-xs leading-relaxed text-stone-700 list-disc list-inside space-y-1">
             <li>
-              <span className="font-bold text-stone-900">WCAG 2.1 AAA:</span> rasio kontras ≥7:1 (bg-white #fff vs text-stone-900 #1c1917 = 17.5:1, header
-              bg-stone-900 vs white sama), tabel pakai <code className="font-mono bg-stone-100 px-1 rounded">caption</code>,{' '}
-              <code className="font-mono bg-stone-100 px-1 rounded">scope=&quot;col&quot;</code>, <code className="font-mono bg-stone-100 px-1 rounded">tfoot</code> ringkasan.
+              <span className="font-bold text-stone-900">WCAG 2.1 AAA:</span>{' '}
+              rasio kontras ≥7:1 (bg-white #fff vs text-stone-900 #1c1917 =
+              17.5:1, header bg-stone-900 vs white sama), tabel pakai{' '}
+              <code className="font-mono bg-stone-100 px-1 rounded">
+                caption
+              </code>
+              ,{' '}
+              <code className="font-mono bg-stone-100 px-1 rounded">
+                scope=&quot;col&quot;
+              </code>
+              ,{' '}
+              <code className="font-mono bg-stone-100 px-1 rounded">tfoot</code>{' '}
+              ringkasan.
             </li>
             <li>
-              <span className="font-bold text-stone-900">Revisi ketentuan:</span> hapus &quot;Penawaran berlaku 7 hari&quot; &amp; &quot;Harga sudah
-              termasuk PPN&quot; — PPN ditampilkan terpisah di bawah Subtotal. Metode pembayaran sinkron dropdown{' '}
-              <code className="font-mono bg-stone-100 px-1 rounded">CASH | TRANSFER | QRIS</code> (tanpa dummy rekening).
+              <span className="font-bold text-stone-900">
+                Revisi ketentuan:
+              </span>{' '}
+              hapus &quot;Penawaran berlaku 7 hari&quot; &amp; &quot;Harga sudah
+              termasuk PPN&quot; — PPN ditampilkan terpisah di bawah Subtotal.
+              Metode pembayaran sinkron dropdown{' '}
+              <code className="font-mono bg-stone-100 px-1 rounded">
+                CASH | TRANSFER | QRIS
+              </code>{' '}
+              (tanpa dummy rekening).
             </li>
             <li>
-              <span className="font-bold text-stone-900">Responsif:</span> <code className="font-mono bg-stone-100 px-1 rounded">overflow-x-auto min-w-[640px]</code>{' '}
-              untuk tabel + <code className="font-mono bg-stone-100 px-1 rounded">grid-cols-1 sm:grid-cols-2</code> untuk info & ketentuan.
+              <span className="font-bold text-stone-900">Responsif:</span>{' '}
+              <code className="font-mono bg-stone-100 px-1 rounded">
+                overflow-x-auto min-w-[640px]
+              </code>{' '}
+              untuk tabel +{' '}
+              <code className="font-mono bg-stone-100 px-1 rounded">
+                grid-cols-1 sm:grid-cols-2
+              </code>{' '}
+              untuk info & ketentuan.
             </li>
           </ul>
         </div>

@@ -42,7 +42,11 @@ export function SrExportButton({ search, status }: SrExportButtonProps) {
       title="Export Excel"
       aria-label="Export Excel"
     >
-      {loading ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <FileSpreadsheet size={16} aria-hidden="true" />}
+      {loading ? (
+        <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+      ) : (
+        <FileSpreadsheet size={16} aria-hidden="true" />
+      )}
       EXPORT EXCEL
     </Button>
   );

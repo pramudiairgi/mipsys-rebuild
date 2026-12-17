@@ -84,7 +84,11 @@ const alignClass = (
       : type === 'integer'
         ? 'center'
         : 'left');
-  return resolved === 'right' ? 'text-right' : resolved === 'center' ? 'text-center' : 'text-left';
+  return resolved === 'right'
+    ? 'text-right'
+    : resolved === 'center'
+      ? 'text-center'
+      : 'text-left';
 };
 
 export function ReportTable<T extends Record<string, unknown>>({
@@ -116,7 +120,11 @@ export function ReportTable<T extends Record<string, unknown>>({
             title="Unduh laporan ini sebagai Excel"
           >
             {isExporting ? (
-              <Loader2 size={14} className="motion-safe:animate-spin" aria-hidden="true" />
+              <Loader2
+                size={14}
+                className="motion-safe:animate-spin"
+                aria-hidden="true"
+              />
             ) : (
               <FileSpreadsheet size={14} aria-hidden="true" />
             )}
@@ -189,7 +197,8 @@ export function ReportTable<T extends Record<string, unknown>>({
                         {column.total
                           ? formatValue(
                               data.reduce(
-                                (sum, row) => sum + Number(row[column.key] ?? 0),
+                                (sum, row) =>
+                                  sum + Number(row[column.key] ?? 0),
                                 0,
                               ),
                               column.type,
@@ -206,10 +215,7 @@ export function ReportTable<T extends Record<string, unknown>>({
         {summary && summary.length > 0 && (
           <div className="grid gap-px border-t border-border/20 bg-border/20 sm:grid-cols-2 lg:grid-cols-4">
             {summary.map((item) => (
-              <div
-                key={item.label}
-                className="bg-[var(--card)] px-5 py-4"
-              >
+              <div key={item.label} className="bg-[var(--card)] px-5 py-4">
                 <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[var(--muted-foreground)]">
                   {item.label}
                 </p>

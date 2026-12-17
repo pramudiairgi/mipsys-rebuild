@@ -2,7 +2,10 @@ import { useState, useEffect, useCallback } from 'react';
 import { inventoryApi, InventoryPart } from '../api/inventory-api';
 import { toast } from 'react-hot-toast';
 
-export const useInventory = (search?: string, status?: 'ok' | 'low' | 'empty') => {
+export const useInventory = (
+  search?: string,
+  status?: 'ok' | 'low' | 'empty',
+) => {
   const [parts, setParts] = useState<InventoryPart[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 

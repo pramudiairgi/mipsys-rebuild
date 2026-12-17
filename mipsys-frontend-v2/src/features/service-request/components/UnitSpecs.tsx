@@ -126,7 +126,9 @@ function SpecRow({ label, value }: { label: string; value: string }) {
       <span className="micro-label text-[var(--muted-foreground)]">
         {label}
       </span>
-      <span className="text-lg font-bold text-[var(--foreground)]">{value}</span>
+      <span className="text-lg font-bold text-[var(--foreground)]">
+        {value}
+      </span>
     </div>
   );
 }

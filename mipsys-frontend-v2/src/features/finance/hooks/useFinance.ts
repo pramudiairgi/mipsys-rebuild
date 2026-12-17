@@ -19,15 +19,21 @@ export const useInvoices = (search = '', status = '') => {
     }
   }, [search, status]);
 
-  useEffect(() => { fetchAll(); }, [fetchAll]);
+  useEffect(() => {
+    fetchAll();
+  }, [fetchAll]);
 
   return { data, isLoading, refetch: fetchAll };
 };
 
 export const useFinanceStats = () => {
   const [stats, setStats] = useState<FinanceStats>({
-    totalRevenue: 0, outstanding: 0, paidCount: 0, unpaidCount: 0,
-    overdueCount: 0, totalInvoices: 0,
+    totalRevenue: 0,
+    outstanding: 0,
+    paidCount: 0,
+    unpaidCount: 0,
+    overdueCount: 0,
+    totalInvoices: 0,
   });
   const [isLoading, setIsLoading] = useState(true);
 
@@ -43,7 +49,9 @@ export const useFinanceStats = () => {
     }
   }, []);
 
-  useEffect(() => { fetchStats(); }, [fetchStats]);
+  useEffect(() => {
+    fetchStats();
+  }, [fetchStats]);
 
   return { stats, isLoading, refetch: fetchStats };
 };

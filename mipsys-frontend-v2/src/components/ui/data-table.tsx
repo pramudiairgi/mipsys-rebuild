@@ -62,7 +62,10 @@ export function DataTable<T>({
         {isLoading ? (
           loadingContent || (
             <div className="flex justify-center py-16">
-              <Loader2 size={32} className="motion-safe:animate-spin text-[var(--muted-foreground)]" />
+              <Loader2
+                size={32}
+                className="motion-safe:animate-spin text-[var(--muted-foreground)]"
+              />
             </div>
           )
         ) : isEmpty && data.length === 0 ? (

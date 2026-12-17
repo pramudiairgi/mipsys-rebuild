@@ -31,10 +31,7 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
         <List size={20} />
       </button>
 
-      <Sidebar
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
-      />
+      <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
 
       {children}
     </div>

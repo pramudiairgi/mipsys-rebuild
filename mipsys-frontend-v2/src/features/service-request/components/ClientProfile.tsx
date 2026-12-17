@@ -100,7 +100,9 @@ function EditableField({
       ) : (
         <p className="text-2xl font-black text-[var(--foreground)] tracking-tight leading-none pt-1">
           {value || (
-            <span className="text-[var(--muted-foreground)]/40 font-normal italic">N/A</span>
+            <span className="text-[var(--muted-foreground)]/40 font-normal italic">
+              N/A
+            </span>
           )}
         </p>
       )}

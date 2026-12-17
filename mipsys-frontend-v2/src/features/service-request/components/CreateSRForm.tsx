@@ -6,7 +6,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'react-hot-toast';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/src/lib/auth-context';
-import { masterDataApi, type CustomerData, type CategoryModelData } from '@/src/features/master-data/api/master-data-api';
+import {
+  masterDataApi,
+  type CustomerData,
+  type CategoryModelData,
+} from '@/src/features/master-data/api/master-data-api';
 import {
   Printer,
   User,
@@ -55,13 +59,22 @@ export function CreateSRForm() {
   const customerBoxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    masterDataApi.customers.getAll().then(setCustomers).catch(() => {});
-    masterDataApi.categoryModels.getAll().then(setModels).catch(() => {});
+    masterDataApi.customers
+      .getAll()
+      .then(setCustomers)
+      .catch(() => {});
+    masterDataApi.categoryModels
+      .getAll()
+      .then(setModels)
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
-      if (customerBoxRef.current && !customerBoxRef.current.contains(e.target as Node)) {
+      if (
+        customerBoxRef.current &&
+        !customerBoxRef.current.contains(e.target as Node)
+      ) {
         setShowCustomerList(false);
       }
     };
@@ -69,21 +82,28 @@ export function CreateSRForm() {
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  const customerMatches = customerSearch.trim().length < 2
-    ? []
-    : customers
-        .filter(
-          (c) =>
-            c.name.toLowerCase().includes(customerSearch.trim().toLowerCase()) ||
-            (c.phone || '').includes(customerSearch.trim())
-        )
-        .slice(0, 8);
+  const customerMatches =
+    customerSearch.trim().length < 2
+      ? []
+      : customers
+          .filter(
+            (c) =>
+              c.name
+                .toLowerCase()
+                .includes(customerSearch.trim().toLowerCase()) ||
+              (c.phone || '').includes(customerSearch.trim()),
+          )
+          .slice(0, 8);
 
   const pickCustomer = (c: CustomerData) => {
     form.setValue('customerName', c.name, { shouldValidate: true });
     form.setValue('phone', c.phone || '', { shouldValidate: true });
     form.setValue('address', c.address || '', { shouldValidate: true });
-    if (c.customerType === 'PERSONAL' || c.customerType === 'CORPORATE' || c.customerType === 'INTERNAL') {
+    if (
+      c.customerType === 'PERSONAL' ||
+      c.customerType === 'CORPORATE' ||
+      c.customerType === 'INTERNAL'
+    ) {
       form.setValue('customerType', c.customerType);
     }
     setCustomerSearch(c.name);
@@ -143,7 +163,10 @@ export function CreateSRForm() {
           Kembali
         </button>
         <h1 className="text-5xl font-display font-bold text-[var(--foreground)] tracking-tight flex items-center gap-3">
-          <div className="p-2 bg-[var(--primary)] rounded-xl" aria-hidden="true">
+          <div
+            className="p-2 bg-[var(--primary)] rounded-xl"
+            aria-hidden="true"
+          >
             <Printer className="text-[var(--primary-foreground)] w-8 h-8" />
           </div>
           Service Requests Entry
@@ -190,7 +213,11 @@ export function CreateSRForm() {
                           <Input
                             className="h-12 bg-[var(--card)] border-border/30 rounded-xl"
                             placeholder="Ketik min. 2 huruf / pilih dari master..."
-                            value={isNewCustomer ? field.value : customerSearch || field.value}
+                            value={
+                              isNewCustomer
+                                ? field.value
+                                : customerSearch || field.value
+                            }
                             onChange={(e) => {
                               const v = e.target.value;
                               field.onChange(v);
@@ -199,7 +226,10 @@ export function CreateSRForm() {
                               setIsNewCustomer(false);
                             }}
                             onFocus={() => {
-                              if (!isNewCustomer && customerSearch.trim().length >= 2) {
+                              if (
+                                !isNewCustomer &&
+                                customerSearch.trim().length >= 2
+                              ) {
                                 setShowCustomerList(true);
                               }
                             }}
@@ -213,7 +243,9 @@ export function CreateSRForm() {
                                   onClick={() => pickCustomer(c)}
                                   className="block w-full px-4 py-2.5 text-left hover:bg-[var(--primary)]/10"
                                 >
-                                  <span className="block text-sm font-bold text-[var(--foreground)]">{c.name}</span>
+                                  <span className="block text-sm font-bold text-[var(--foreground)]">
+                                    {c.name}
+                                  </span>
                                   <span className="block text-[10px] text-[var(--muted-foreground)]">
                                     {c.phone || '-'} • {c.customerType || '-'}
                                   </span>
@@ -230,7 +262,8 @@ export function CreateSRForm() {
                                 }}
                                 className="block w-full px-4 py-2.5 text-left text-xs font-black uppercase tracking-wider text-[var(--primary)] hover:bg-[var(--primary)]/10"
                               >
-                                + Daftarkan “{customerSearch.trim()}” sebagai customer baru
+                                + Daftarkan “{customerSearch.trim()}” sebagai
+                                customer baru
                               </button>
                             </div>
                           )}
@@ -310,7 +343,10 @@ export function CreateSRForm() {
                   Detail Unit & Masalah
                 </h2>
               </div>
-              <AlertCircle size={18} className="text-[var(--muted-foreground)]" />
+              <AlertCircle
+                size={18}
+                className="text-[var(--muted-foreground)]"
+              />
             </div>
 
             <div className="p-8 space-y-6">
@@ -324,8 +360,14 @@ export function CreateSRForm() {
                         Model Mesin (dari master)
                       </FormLabel>
                       <FormControl>
-                        <Select value={field.value} onValueChange={field.onChange}>
-                          <SelectTrigger className="h-12 bg-[var(--card)] border-border/30 rounded-xl font-bold" aria-label="Pilih model mesin">
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger
+                            className="h-12 bg-[var(--card)] border-border/30 rounded-xl font-bold"
+                            aria-label="Pilih model mesin"
+                          >
                             <SelectValue placeholder="Pilih model dari master" />
                           </SelectTrigger>
                           <SelectContent>
@@ -398,9 +440,9 @@ export function CreateSRForm() {
               ) : (
                 <>
                   SIMPAN TIKET
-                <ChevronRight size={20} aria-hidden="true" />
-              </>
-            )}
+                  <ChevronRight size={20} aria-hidden="true" />
+                </>
+              )}
             </Button>
           ) : (
             <p className="text-sm font-bold text-muted-foreground text-center py-4 border border-dashed rounded-xl">

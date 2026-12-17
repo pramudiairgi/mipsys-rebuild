@@ -139,7 +139,8 @@ const ServiceRequestDetail = () => {
   const { data, setData, isLoading, refetch } = useServiceRequest(ticketNumber);
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
-  const isTechnician = user?.role === 'TECHNICIAN' || user?.role === 'SUPER_ADMIN';
+  const isTechnician =
+    user?.role === 'TECHNICIAN' || user?.role === 'SUPER_ADMIN';
   const [state, dispatch] = useReducer(detailReducer, INITIAL_STATE);
   // Menandai bahwa komposisi offer berubah setelah being saved, so approval is blocked.
   const [quoteStale, setQuoteStale] = useState(false);
@@ -536,7 +537,10 @@ const ServiceRequestDetail = () => {
                           variant="destructive"
                           className="w-full h-12 rounded-xl text-[10px] font-black tracking-widest gap-2"
                           onClick={() =>
-                            dispatch({ type: 'showCancelConfirm', payload: true })
+                            dispatch({
+                              type: 'showCancelConfirm',
+                              payload: true,
+                            })
                           }
                         >
                           <Ban size={14} aria-hidden="true" /> BATALKAN
@@ -590,7 +594,8 @@ const ServiceRequestDetail = () => {
                                 dispatch({ type: 'showQuote', payload: true })
                               }
                             >
-                              <Pencil size={14} aria-hidden="true" /> EDIT PENAWARAN
+                              <Pencil size={14} aria-hidden="true" /> EDIT
+                              PENAWARAN
                             </Button>
                           )}
                           <Button
@@ -612,15 +617,19 @@ const ServiceRequestDetail = () => {
                                 Penawaran perlu diperbarui
                               </p>
                               <p className="text-[11px] text-[var(--foreground)]/80">
-                                Komposisi part berubah setelah penawaran disimpan,
-                                sehingga persetujuan customer tidak lagi sesuai.
-                                Simpan dan cetak ulang penawaran sebelum menyetujui.
+                                Komposisi part berubah setelah penawaran
+                                disimpan, sehingga persetujuan customer tidak
+                                lagi sesuai. Simpan dan cetak ulang penawaran
+                                sebelum menyetujui.
                               </p>
                               <Button
                                 className="w-full h-10 rounded-xl text-[10px] font-black tracking-widest gap-2 bg-amber-600 text-white hover:bg-amber-700"
                                 onClick={() => {
                                   setQuoteStale(false);
-                                  dispatch({ type: 'showQuote', payload: true });
+                                  dispatch({
+                                    type: 'showQuote',
+                                    payload: true,
+                                  });
                                 }}
                               >
                                 <FileText size={14} aria-hidden="true" />
@@ -764,7 +773,8 @@ const ServiceRequestDetail = () => {
                     state.hasInvoice && (
                       <Link href="/finance">
                         <Button className="w-full h-12 rounded-xl text-[10px] font-black tracking-widest gap-2 bg-[var(--primary)]/15 text-[var(--primary)] hover:bg-[var(--primary)]/25">
-                          <FileText size={14} aria-hidden="true" /> LIHAT INVOICE
+                          <FileText size={14} aria-hidden="true" /> LIHAT
+                          INVOICE
                         </Button>
                       </Link>
                     )}
@@ -864,8 +874,6 @@ const ServiceRequestDetail = () => {
                     </div>
                   </div>
                 </CardContent>
-
-
               </Card>
 
               <div className="flex items-center gap-2 text-[var(--muted-foreground)] px-2">

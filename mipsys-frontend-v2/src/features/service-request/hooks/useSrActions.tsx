@@ -10,7 +10,9 @@ import type { ServiceRequestDetail } from './useServiceRequest';
 
 type DispatchFn = (action: { type: string; payload: unknown }) => void;
 type SetDataFn = (
-  updater: ServiceRequestDetail | ((prev: ServiceRequestDetail | null) => ServiceRequestDetail | null),
+  updater:
+    | ServiceRequestDetail
+    | ((prev: ServiceRequestDetail | null) => ServiceRequestDetail | null),
 ) => void;
 
 export function useSrActions(
@@ -36,7 +38,8 @@ export function useSrActions(
         toast.success('Perubahan berhasil disimpan');
         dispatch({ type: 'TOGGLE_EDIT', payload: { editing: false } });
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Gagal menyimpan perubahan';
+        const message =
+          error instanceof Error ? error.message : 'Gagal menyimpan perubahan';
         toast.error(message);
       } finally {
         dispatch({ type: 'isSaving', payload: false });
@@ -49,12 +52,18 @@ export function useSrActions(
     if (!ticketNumber) return;
     dispatch({ type: 'isApproving', payload: true });
     try {
-      const result = await srApi.approveQuote(ticketNumber, { performedBy: user?.staffId });
+      const result = await srApi.approveQuote(ticketNumber, {
+        performedBy: user?.staffId,
+      });
 
       if (result.allInStock) {
-        toast.success(`Penawaran disetujui. Status → SERVICE. ${result.partsProcessed} part dipotong dari stok.`);
+        toast.success(
+          `Penawaran disetujui. Status → SERVICE. ${result.partsProcessed} part dipotong dari stok.`,
+        );
       } else {
-        toast.success('Penawaran disetujui. Beberapa part tidak tersedia. Status → AWAITING_PARTS.');
+        toast.success(
+          'Penawaran disetujui. Beberapa part tidak tersedia. Status → AWAITING_PARTS.',
+        );
       }
       await refetch();
     } catch (error) {
@@ -72,7 +81,8 @@ export function useSrActions(
       toast.success('Tiket dibatalkan.');
       await refetch();
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Gagal membatalkan tiket';
+      const message =
+        error instanceof Error ? error.message : 'Gagal membatalkan tiket';
       toast.error(message);
     } finally {
       dispatch({ type: 'isCancelling', payload: false });
@@ -84,16 +94,21 @@ export function useSrActions(
     if (!ticketNumber) return;
     dispatch({ type: 'isRetryingStock', payload: true });
     try {
-      const result = await srApi.retryAwaitingParts(ticketNumber, { performedBy: user?.staffId });
+      const result = await srApi.retryAwaitingParts(ticketNumber, {
+        performedBy: user?.staffId,
+      });
 
       if (result.available) {
-        toast.success(`Stok tersedia! ${result.partsProcessed} part dipotong. Status → SERVICE`);
+        toast.success(
+          `Stok tersedia! ${result.partsProcessed} part dipotong. Status → SERVICE`,
+        );
       } else {
         toast.error('Stok masih belum mencukupi. PO perlu dilanjutkan.');
       }
       await refetch();
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Gagal cek ulang stok';
+      const message =
+        error instanceof Error ? error.message : 'Gagal cek ulang stok';
       toast.error(message);
     } finally {
       dispatch({ type: 'isRetryingStock', payload: false });
@@ -115,7 +130,10 @@ export function useSrActions(
         toast.success(
           <div className="flex items-center gap-2">
             <span>Invoice berhasil dibuat: </span>
-            <Link href={`/finance?search=${res.invoice.invoiceNumber}`} className="underline font-bold">
+            <Link
+              href={`/finance?search=${res.invoice.invoiceNumber}`}
+              className="underline font-bold"
+            >
               {res.invoice.invoiceNumber}
             </Link>
           </div>,
@@ -124,7 +142,8 @@ export function useSrActions(
       }
       await refetch();
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Gagal menyelesaikan service';
+      const message =
+        error instanceof Error ? error.message : 'Gagal menyelesaikan service';
       toast.error(message);
     } finally {
       dispatch({ type: 'isDoneProcessing', payload: false });
@@ -139,7 +158,10 @@ export function useSrActions(
       toast.success(
         <div className="flex items-center gap-2">
           <span>Invoice berhasil dibuat: </span>
-          <Link href={`/finance?search=${result.invoiceNumber}`} className="underline font-bold">
+          <Link
+            href={`/finance?search=${result.invoiceNumber}`}
+            className="underline font-bold"
+          >
             {result.invoiceNumber}
           </Link>
         </div>,
@@ -148,7 +170,8 @@ export function useSrActions(
       dispatch({ type: 'SET_HAS_INVOICE', payload: true });
       await refetch();
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Gagal membuat invoice';
+      const message =
+        error instanceof Error ? error.message : 'Gagal membuat invoice';
       toast.error(message);
     } finally {
       dispatch({ type: 'isCreatingInvoice', payload: false });

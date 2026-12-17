@@ -1,7 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Package, Wrench, SlidersHorizontal, Undo2, ArrowDown, ArrowUp } from 'lucide-react';
+import {
+  Package,
+  Wrench,
+  SlidersHorizontal,
+  Undo2,
+  ArrowDown,
+  ArrowUp,
+} from 'lucide-react';
 import { apiClient } from '@/src/lib/api-client';
 
 interface Movement {
@@ -19,7 +26,10 @@ interface StockMovementHistoryProps {
   partId: number;
 }
 
-const movementTypeConfig: Record<string, { label: string; icon: React.ReactNode; className: string }> = {
+const movementTypeConfig: Record<
+  string,
+  { label: string; icon: React.ReactNode; className: string }
+> = {
   PO_RECEIVE: {
     label: 'PO Diterima',
     icon: <Package size={12} aria-hidden="true" />,
@@ -67,28 +77,42 @@ export function StockMovementHistory({ partId }: StockMovementHistoryProps) {
       .finally(() => setIsLoading(false));
   }, [partId]);
 
-  if (isLoading) return (
-    <div className="space-y-2">
-      {[55, 45, 60].map((w, i) => (
-        <div key={i} className="flex items-center gap-3 p-3">
-          <div className="w-8 h-8 rounded-lg bg-[var(--muted)] motion-safe:animate-pulse" />
-          <div className="flex-1 space-y-1.5">
-            <div className="h-3 bg-[var(--muted)] rounded motion-safe:animate-pulse" style={{ width: `${w}%` }} />
-            <div className="h-2.5 bg-[var(--muted)]/50 rounded motion-safe:animate-pulse" style={{ width: `${w * 0.5}%` }} />
+  if (isLoading)
+    return (
+      <div className="space-y-2">
+        {[55, 45, 60].map((w, i) => (
+          <div key={i} className="flex items-center gap-3 p-3">
+            <div className="w-8 h-8 rounded-lg bg-[var(--muted)] motion-safe:animate-pulse" />
+            <div className="flex-1 space-y-1.5">
+              <div
+                className="h-3 bg-[var(--muted)] rounded motion-safe:animate-pulse"
+                style={{ width: `${w}%` }}
+              />
+              <div
+                className="h-2.5 bg-[var(--muted)]/50 rounded motion-safe:animate-pulse"
+                style={{ width: `${w * 0.5}%` }}
+              />
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
-  );
-
-  if (movements.length === 0) return (
-    <div className="flex flex-col items-center justify-center py-10 text-center">
-      <div className="p-3 bg-[var(--muted)]/50 rounded-full mb-3">
-        <Package size={20} className="text-[var(--muted-foreground)]" aria-hidden="true" />
+        ))}
       </div>
-      <p className="text-sm font-semibold text-[var(--foreground)]">Belum ada pergerakan stok</p>
-    </div>
-  );
+    );
+
+  if (movements.length === 0)
+    return (
+      <div className="flex flex-col items-center justify-center py-10 text-center">
+        <div className="p-3 bg-[var(--muted)]/50 rounded-full mb-3">
+          <Package
+            size={20}
+            className="text-[var(--muted-foreground)]"
+            aria-hidden="true"
+          />
+        </div>
+        <p className="text-sm font-semibold text-[var(--foreground)]">
+          Belum ada pergerakan stok
+        </p>
+      </div>
+    );
 
   return (
     <div className="divide-y divide-border/50">
@@ -99,34 +123,57 @@ export function StockMovementHistory({ partId }: StockMovementHistoryProps) {
             key={m.id}
             className="flex items-start gap-3 py-3 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-2 motion-safe:duration-300"
           >
-            <div className={`p-1.5 rounded-lg shrink-0 ${config?.className || 'bg-[var(--muted)] text-[var(--muted-foreground)]'}`}>
+            <div
+              className={`p-1.5 rounded-lg shrink-0 ${config?.className || 'bg-[var(--muted)] text-[var(--muted-foreground)]'}`}
+            >
               {config?.icon}
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[var(--foreground)]">{config?.label || m.movementType}</span>
+                <span className="text-xs font-bold text-[var(--foreground)]">
+                  {config?.label || m.movementType}
+                </span>
                 <div className="flex items-center gap-1">
-                  <span className={`text-xs font-black font-mono ${m.quantity > 0 ? 'text-green-400' : 'text-[var(--destructive)]'}`}>
-                    {m.quantity > 0 ? '+' : ''}{m.quantity}
+                  <span
+                    className={`text-xs font-black font-mono ${m.quantity > 0 ? 'text-green-400' : 'text-[var(--destructive)]'}`}
+                  >
+                    {m.quantity > 0 ? '+' : ''}
+                    {m.quantity}
                   </span>
                   {m.quantity > 0 ? (
-                    <ArrowDown size={10} className="text-green-400" aria-hidden="true" />
+                    <ArrowDown
+                      size={10}
+                      className="text-green-400"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <ArrowUp size={10} className="text-[var(--destructive)]" aria-hidden="true" />
+                    <ArrowUp
+                      size={10}
+                      className="text-[var(--destructive)]"
+                      aria-hidden="true"
+                    />
                   )}
                 </div>
               </div>
               <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-[10px] text-[var(--muted-foreground)]/60">{formatRelativeTime(m.createdAt)}</span>
+                <span className="text-[10px] text-[var(--muted-foreground)]/60">
+                  {formatRelativeTime(m.createdAt)}
+                </span>
                 {m.referenceId && (
                   <>
-                    <span className="text-[10px] text-[var(--muted-foreground)]/30">•</span>
-                    <span className="text-[10px] font-mono text-[var(--muted-foreground)]/60">{m.referenceId}</span>
+                    <span className="text-[10px] text-[var(--muted-foreground)]/30">
+                      •
+                    </span>
+                    <span className="text-[10px] font-mono text-[var(--muted-foreground)]/60">
+                      {m.referenceId}
+                    </span>
                   </>
                 )}
               </div>
               {m.notes && (
-                <p className="text-[10px] text-[var(--muted-foreground)]/70 mt-0.5 line-clamp-1">{m.notes}</p>
+                <p className="text-[10px] text-[var(--muted-foreground)]/70 mt-0.5 line-clamp-1">
+                  {m.notes}
+                </p>
               )}
             </div>
           </div>

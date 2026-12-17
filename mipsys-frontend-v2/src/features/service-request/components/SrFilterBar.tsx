@@ -38,7 +38,10 @@ export const SrFilterBar = React.memo(function SrFilterBar({
     <div className="space-y-4">
       <form onSubmit={onSearch} className="flex items-center gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--muted-foreground)]" aria-hidden="true" />
+          <Search
+            className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--muted-foreground)]"
+            aria-hidden="true"
+          />
           <Input
             placeholder="Cari No. SR, pelanggan, model, atau serial..."
             value={searchInput}
@@ -67,7 +70,9 @@ export const SrFilterBar = React.memo(function SrFilterBar({
             size="sm"
             onClick={() => onFilterChange(value)}
             className={`rounded-full text-xs font-black tracking-wider ${
-              activeFilter === value ? 'bg-[var(--primary)] hover:bg-[var(--primary)]/80 text-[var(--primary-foreground)] border-0' : ''
+              activeFilter === value
+                ? 'bg-[var(--primary)] hover:bg-[var(--primary)]/80 text-[var(--primary-foreground)] border-0'
+                : ''
             }`}
           >
             {label}

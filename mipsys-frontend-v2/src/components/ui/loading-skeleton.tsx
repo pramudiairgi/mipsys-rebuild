@@ -5,7 +5,10 @@ interface LoadingSkeletonProps {
   variant?: 'text' | 'card' | 'table-row' | 'avatar' | 'chart';
 }
 
-export function LoadingSkeleton({ className, variant = 'text' }: LoadingSkeletonProps) {
+export function LoadingSkeleton({
+  className,
+  variant = 'text',
+}: LoadingSkeletonProps) {
   const variants: Record<string, string> = {
     text: 'h-4 w-full rounded-md',
     card: 'h-40 w-full rounded-2xl',
@@ -18,14 +21,22 @@ export function LoadingSkeleton({ className, variant = 'text' }: LoadingSkeleton
     <div
       aria-hidden="true"
       role="presentation"
-      className={cn('animate-pulse bg-[var(--muted)]', variants[variant], className)}
+      className={cn(
+        'animate-pulse bg-[var(--muted)]',
+        variants[variant],
+        className,
+      )}
     />
   );
 }
 
 export function LoadingSkeletonCard() {
   return (
-    <div className="paper-card p-6 space-y-4" aria-hidden="true" role="presentation">
+    <div
+      className="paper-card p-6 space-y-4"
+      aria-hidden="true"
+      role="presentation"
+    >
       <LoadingSkeleton variant="avatar" className="w-12 h-12" />
       <LoadingSkeleton variant="text" className="w-1/2" />
       <LoadingSkeleton variant="text" className="w-3/4" />

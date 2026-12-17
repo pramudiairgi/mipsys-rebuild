@@ -73,8 +73,9 @@ function isoDay(offsetDays = 0): string {
 }
 
 function errorMessage(error: unknown): string {
-  const data = (error as { response?: { data?: { message?: string | string[] } } })
-    ?.response?.data;
+  const data = (
+    error as { response?: { data?: { message?: string | string[] } } }
+  )?.response?.data;
   if (!data?.message) return 'Gagal memuat laporan';
   return Array.isArray(data.message) ? data.message.join(', ') : data.message;
 }
@@ -343,14 +344,29 @@ export function ReportsPage() {
         columns={buildColumns(tab)}
         data={data}
         rowKey={(row, index) => {
-          const key = row.id ?? row.customerName ?? row.modelName ?? row.techName ?? row.partCode;
-          return typeof key === 'string' || typeof key === 'number' ? key : index;
+          const key =
+            row.id ??
+            row.customerName ??
+            row.modelName ??
+            row.techName ??
+            row.partCode;
+          return typeof key === 'string' || typeof key === 'number'
+            ? key
+            : index;
         }}
         isLoading={loadingData}
         isEmpty={!loadingData}
         onExport={canExport ? handleExport : undefined}
         isExporting={exporting}
-        summary={buildSummary(tab, summary, valuation, aging, stockCard, startDate, endDate)}
+        summary={buildSummary(
+          tab,
+          summary,
+          valuation,
+          aging,
+          stockCard,
+          startDate,
+          endDate,
+        )}
       />
     </div>
   );
@@ -362,22 +378,42 @@ function buildColumns(tab: TabKey): ReportColumn<ReportRow>[] {
       return [
         { key: 'label', header: 'Status' },
         { key: 'count', header: 'Jumlah Unit', type: 'integer', total: true },
-        { key: 'serviceFee', header: 'Biaya Servis', type: 'currency', total: true },
+        {
+          key: 'serviceFee',
+          header: 'Biaya Servis',
+          type: 'currency',
+          total: true,
+        },
         { key: 'partFee', header: 'Biaya Part', type: 'currency', total: true },
         { key: 'total', header: 'Total', type: 'currency', total: true },
       ];
     case 'technician':
       return [
         { key: 'techName', header: 'Nama Teknisi' },
-        { key: 'requestCount', header: 'Unit Ditangani', type: 'integer', total: true },
-        { key: 'completedCount', header: 'Unit Selesai', type: 'integer', total: true },
+        {
+          key: 'requestCount',
+          header: 'Unit Ditangani',
+          type: 'integer',
+          total: true,
+        },
+        {
+          key: 'completedCount',
+          header: 'Unit Selesai',
+          type: 'integer',
+          total: true,
+        },
         { key: 'avgDays', header: 'Rata-rata Durasi (hari)', type: 'number' },
         { key: 'rate', header: 'Penyelesaian', type: 'percent' },
       ];
     case 'model':
       return [
         { key: 'modelName', header: 'Model Unit' },
-        { key: 'unitCount', header: 'Jumlah Unit', type: 'integer', total: true },
+        {
+          key: 'unitCount',
+          header: 'Jumlah Unit',
+          type: 'integer',
+          total: true,
+        },
       ];
     case 'valuation':
       return [
@@ -385,7 +421,12 @@ function buildColumns(tab: TabKey): ReportColumn<ReportRow>[] {
         { key: 'partName', header: 'Nama Part' },
         { key: 'stock', header: 'Stok', type: 'integer', total: true },
         { key: 'price', header: 'Harga Satuan', type: 'currency' },
-        { key: 'value', header: 'Nilai Persediaan', type: 'currency', total: true },
+        {
+          key: 'value',
+          header: 'Nilai Persediaan',
+          type: 'currency',
+          total: true,
+        },
       ];
     case 'low-stock':
       return [
@@ -409,13 +450,28 @@ function buildColumns(tab: TabKey): ReportColumn<ReportRow>[] {
     case 'receivable':
       return [
         { key: 'customerName', header: 'Pelanggan' },
-        { key: 'invoiceCount', header: 'Jumlah Invoice', type: 'integer', total: true },
+        {
+          key: 'invoiceCount',
+          header: 'Jumlah Invoice',
+          type: 'integer',
+          total: true,
+        },
         { key: 'current', header: '0-30 Hari', type: 'currency', total: true },
         { key: 'd31to60', header: '31-60 Hari', type: 'currency', total: true },
         { key: 'd61to90', header: '61-90 Hari', type: 'currency', total: true },
         { key: 'over90', header: '> 90 Hari', type: 'currency', total: true },
-        { key: 'total', header: 'Total Tagihan', type: 'currency', total: true },
-        { key: 'maxDays', header: 'Umur Tertua', type: 'integer', align: 'center' },
+        {
+          key: 'total',
+          header: 'Total Tagihan',
+          type: 'currency',
+          total: true,
+        },
+        {
+          key: 'maxDays',
+          header: 'Umur Tertua',
+          type: 'integer',
+          align: 'center',
+        },
       ];
     default:
       return [];
@@ -441,7 +497,10 @@ function buildSummary(
               label: 'Pendapatan Servis',
               value: rupiah.format(summary.totalServiceFee),
             },
-            { label: 'Total Pendapatan', value: rupiah.format(summary.totalRevenue) },
+            {
+              label: 'Total Pendapatan',
+              value: rupiah.format(summary.totalRevenue),
+            },
           ]
         : undefined;
     case 'valuation':
@@ -449,15 +508,24 @@ function buildSummary(
         ? [
             { label: 'Jenis Part', value: String(valuation.partCount) },
             { label: 'Total Unit', value: String(valuation.totalStock) },
-            { label: 'Nilai Persediaan', value: rupiah.format(valuation.totalValue) },
+            {
+              label: 'Nilai Persediaan',
+              value: rupiah.format(valuation.totalValue),
+            },
           ]
         : undefined;
     case 'receivable':
       return aging
         ? [
             { label: 'Posisi', value: aging.asOf },
-            { label: 'Pelanggan Berutang', value: String(aging.totalCustomers) },
-            { label: 'Total Piutang', value: rupiah.format(aging.totalOutstanding) },
+            {
+              label: 'Pelanggan Berutang',
+              value: String(aging.totalCustomers),
+            },
+            {
+              label: 'Total Piutang',
+              value: rupiah.format(aging.totalOutstanding),
+            },
           ]
         : undefined;
     case 'stock-card':

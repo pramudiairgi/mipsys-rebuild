@@ -22,7 +22,11 @@ interface AddStockModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
-  onStockAction: (id: number, qty: number, type: 'ADD' | 'SUBTRACT' | 'RESET') => Promise<void>;
+  onStockAction: (
+    id: number,
+    qty: number,
+    type: 'ADD' | 'SUBTRACT' | 'RESET',
+  ) => Promise<void>;
 }
 
 export function AddStockModal({
@@ -60,7 +64,13 @@ export function AddStockModal({
 
     try {
       await onStockAction(part.id, values.quantity, values.type);
-      toast.success(values.type === 'ADD' ? 'Stok berhasil ditambahkan' : values.type === 'RESET' ? 'Stok berhasil direset' : 'Stok berhasil dikurangi');
+      toast.success(
+        values.type === 'ADD'
+          ? 'Stok berhasil ditambahkan'
+          : values.type === 'RESET'
+            ? 'Stok berhasil direset'
+            : 'Stok berhasil dikurangi',
+      );
       onSuccess();
       onClose();
     } catch {
@@ -71,10 +81,26 @@ export function AddStockModal({
   if (!part) return null;
 
   const theme = {
-    ADD: { bg: 'bg-[var(--primary)]', fg: 'text-[var(--primary-foreground)]', border: 'border-primary/30' },
-    SUBTRACT: { bg: 'bg-[var(--destructive)]', fg: 'text-[var(--destructive-foreground)]', border: 'border-destructive/30' },
-    RESET: { bg: 'bg-amber-500', fg: 'text-[var(--primary-foreground)]', border: 'border-amber-500/30' },
-  }[currentType] ?? { bg: 'bg-[var(--primary)]', fg: 'text-[var(--primary-foreground)]', border: 'border-primary/30' };
+    ADD: {
+      bg: 'bg-[var(--primary)]',
+      fg: 'text-[var(--primary-foreground)]',
+      border: 'border-primary/30',
+    },
+    SUBTRACT: {
+      bg: 'bg-[var(--destructive)]',
+      fg: 'text-[var(--destructive-foreground)]',
+      border: 'border-destructive/30',
+    },
+    RESET: {
+      bg: 'bg-amber-500',
+      fg: 'text-[var(--primary-foreground)]',
+      border: 'border-amber-500/30',
+    },
+  }[currentType] ?? {
+    bg: 'bg-[var(--primary)]',
+    fg: 'text-[var(--primary-foreground)]',
+    border: 'border-primary/30',
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -90,12 +116,20 @@ export function AddStockModal({
             Manajemen penyesuaian stok unit suku cadang
           </DialogDescription>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col h-full text-left">
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="flex flex-col h-full text-left"
+          >
             {/* HEADER */}
-            <div className={`p-8 ${theme.fg} transition-colors duration-300 ${theme.bg}`}>
+            <div
+              className={`p-8 ${theme.fg} transition-colors duration-300 ${theme.bg}`}
+            >
               <div className="flex justify-between items-center">
                 <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-2xl backdrop-blur-md bg-black/10" aria-hidden="true">
+                  <div
+                    className="p-3 rounded-2xl backdrop-blur-md bg-black/10"
+                    aria-hidden="true"
+                  >
                     {currentType === 'ADD' && <Plus size={24} />}
                     {currentType === 'SUBTRACT' && <Minus size={24} />}
                     {currentType === 'RESET' && <RefreshCcw size={24} />}
@@ -110,7 +144,12 @@ export function AddStockModal({
                     </p>
                   </div>
                 </div>
-                <button type="button" onClick={onClose} className="p-2 hover:bg-black/10 rounded-xl transition-all outline-none" aria-label="Tutup dialog">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="p-2 hover:bg-black/10 rounded-xl transition-all outline-none"
+                  aria-label="Tutup dialog"
+                >
                   <X size={20} aria-hidden="true" />
                 </button>
               </div>
@@ -137,21 +176,33 @@ export function AddStockModal({
               </div>
 
               {/* ITEM INFO */}
-              <div className={cn('p-5 border-2 rounded-2xl space-y-1 transition-colors bg-[var(--muted)]/30', theme.border)}>
+              <div
+                className={cn(
+                  'p-5 border-2 rounded-2xl space-y-1 transition-colors bg-[var(--muted)]/30',
+                  theme.border,
+                )}
+              >
                 <p className="text-[10px] font-black uppercase text-[var(--muted-foreground)] tracking-widest">
                   Informasi Item
                 </p>
-                <p className="text-sm font-black text-[var(--foreground)]">{part.partName}</p>
+                <p className="text-sm font-black text-[var(--foreground)]">
+                  {part.partName}
+                </p>
                 <div className="flex justify-between items-center pt-2 border-t border-border mt-2">
-                  <span className="text-[10px] font-black text-[var(--muted-foreground)] uppercase">Stok Saat Ini</span>
-                  <span className="text-xs font-black text-[var(--foreground)]">{part.stock} Unit</span>
+                  <span className="text-[10px] font-black text-[var(--muted-foreground)] uppercase">
+                    Stok Saat Ini
+                  </span>
+                  <span className="text-xs font-black text-[var(--foreground)]">
+                    {part.stock} Unit
+                  </span>
                 </div>
               </div>
 
               {/* INPUT */}
               <div className="space-y-3">
                 <label className="text-xs font-black uppercase text-[var(--muted-foreground)] tracking-widest ml-1">
-                  Jumlah yang di {currentType === 'ADD' ? 'tambahkan' : 'kurangi'}
+                  Jumlah yang di{' '}
+                  {currentType === 'ADD' ? 'tambahkan' : 'kurangi'}
                 </label>
                 <div className="relative">
                   <input
@@ -160,10 +211,14 @@ export function AddStockModal({
                     className="w-full h-14 pl-5 pr-14 border-2 border-border rounded-2xl text-lg font-black text-[var(--foreground)] bg-[var(--input)] focus:border-ring focus:ring-[3px] focus:ring-ring/50 outline-none transition-all"
                     placeholder="0"
                   />
-                  <div className="absolute right-5 top-1/2 -translate-y-1/2 font-black text-[var(--muted-foreground)] text-xs uppercase">Unit</div>
+                  <div className="absolute right-5 top-1/2 -translate-y-1/2 font-black text-[var(--muted-foreground)] text-xs uppercase">
+                    Unit
+                  </div>
                 </div>
                 {errors.quantity && (
-                  <p className="text-[10px] font-bold text-[var(--destructive)] ml-1">{errors.quantity.message}</p>
+                  <p className="text-[10px] font-bold text-[var(--destructive)] ml-1">
+                    {errors.quantity.message}
+                  </p>
                 )}
               </div>
             </div>
@@ -187,7 +242,11 @@ export function AddStockModal({
                 )}
               >
                 {isSubmitting ? (
-                  <RefreshCcw className="motion-safe:animate-spin" size={18} aria-hidden="true" />
+                  <RefreshCcw
+                    className="motion-safe:animate-spin"
+                    size={18}
+                    aria-hidden="true"
+                  />
                 ) : (
                   <>
                     <RefreshCcw size={18} aria-hidden="true" />

@@ -14,7 +14,10 @@ interface ErrorBoundaryState {
   error: Error | null;
 }
 
-export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+export class ErrorBoundary extends React.Component<
+  ErrorBoundaryProps,
+  ErrorBoundaryState
+> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = { hasError: false, error: null };
@@ -37,7 +40,9 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
           <div className="w-16 h-16 bg-[var(--destructive)]/10 rounded-2xl flex items-center justify-center mb-4">
             <AlertTriangle size={32} className="text-[var(--destructive)]" />
           </div>
-          <h3 className="font-black text-[var(--foreground)] text-lg mb-2">Terjadi Kesalahan</h3>
+          <h3 className="font-black text-[var(--foreground)] text-lg mb-2">
+            Terjadi Kesalahan
+          </h3>
           <p className="text-[var(--muted-foreground)] font-bold text-sm mb-6 max-w-md">
             {this.state.error?.message || 'Something went wrong'}
           </p>

@@ -10,7 +10,8 @@ export function LowStockAlert() {
 
   useEffect(() => {
     const fetch = () => {
-      inventoryApi.getLowStockAlert()
+      inventoryApi
+        .getLowStockAlert()
         .then(setAlerts)
         .catch(() => setAlerts([]));
     };
@@ -29,7 +30,11 @@ export function LowStockAlert() {
       role="alert"
     >
       <div className="p-1.5 bg-[var(--destructive)]/10 rounded-lg">
-        <AlertTriangle size={20} className="text-[var(--destructive)]" aria-hidden="true" />
+        <AlertTriangle
+          size={20}
+          className="text-[var(--destructive)]"
+          aria-hidden="true"
+        />
       </div>
       <div className="flex-1 min-w-0">
         <div className="text-sm font-bold text-[var(--destructive)]">

@@ -49,7 +49,9 @@ function convertBelowThousand(n: number): string {
   if (n < 1000) {
     const hundred = Math.floor(n / 100);
     const rest = n % 100;
-    return ONES[hundred] + ' Ratus' + (rest ? ' ' + convertBelowThousand(rest) : '');
+    return (
+      ONES[hundred] + ' Ratus' + (rest ? ' ' + convertBelowThousand(rest) : '')
+    );
   }
   return '';
 }

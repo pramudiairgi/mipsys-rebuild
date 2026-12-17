@@ -11,7 +11,10 @@ interface PartItemRowProps {
   onRemove: () => void;
 }
 
-export const PartItemRow = React.memo(function PartItemRow({ index, onRemove }: PartItemRowProps) {
+export const PartItemRow = React.memo(function PartItemRow({
+  index,
+  onRemove,
+}: PartItemRowProps) {
   const { register, setValue, watch } = useFormContext();
   const [results, setResults] = useState<any[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -137,7 +140,11 @@ export const PartItemRow = React.memo(function PartItemRow({ index, onRemove }: 
       {showNewPartForm && (
         <div className="mt-6 grid grid-cols-2 gap-4 p-6 bg-amber-500/10 rounded-3xl border-2 border-dashed border-amber-500/30 animate-in zoom-in-95">
           <div className="col-span-2 flex items-center gap-2">
-            <PackagePlus size={18} className="text-amber-400" aria-hidden="true" />
+            <PackagePlus
+              size={18}
+              className="text-amber-400"
+              aria-hidden="true"
+            />
             <p className="text-[10px] font-black text-amber-300 uppercase">
               Part Baru - Lengkapi Data
             </p>

@@ -11,7 +11,13 @@ interface PartsUsedListProps {
   onRemove?: (id: number) => void;
 }
 
-const statusBadge: Record<string, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
+const statusBadge: Record<
+  string,
+  {
+    label: string;
+    variant: 'default' | 'secondary' | 'destructive' | 'outline';
+  }
+> = {
   IN_STOCK: { label: 'Stok', variant: 'default' },
   OUT_OF_STOCK: { label: 'PO', variant: 'destructive' },
   MANUAL_NEW: { label: 'Baru', variant: 'outline' },
@@ -26,14 +32,15 @@ export function PartsUsedList({
   onRemove,
 }: PartsUsedListProps) {
   if (isLoading) return <LoadingState />;
-  if (parts.length === 0) return (
-    <div className="text-center py-8">
-      <EmptyState
-        title="Belum ada part yang digunakan"
-        description="Tambahkan part yang digunakan saat melakukan servis."
-      />
-    </div>
-  );
+  if (parts.length === 0)
+    return (
+      <div className="text-center py-8">
+        <EmptyState
+          title="Belum ada part yang digunakan"
+          description="Tambahkan part yang digunakan saat melakukan servis."
+        />
+      </div>
+    );
 
   return (
     <section className="space-y-4">
@@ -41,11 +48,7 @@ export function PartsUsedList({
 
       <div className="space-y-2">
         {parts.map((part) => (
-          <PartItem
-            key={part.id}
-            part={part}
-            onRemove={onRemove}
-          />
+          <PartItem key={part.id} part={part} onRemove={onRemove} />
         ))}
       </div>
 
@@ -72,7 +75,10 @@ function PartItem({
 }) {
   const unitPrice = Number(part.priceAtAction ?? 0);
   const lineTotal = unitPrice * part.quantity;
-  const badge = statusBadge[part.status] || { label: part.status, variant: 'secondary' as const };
+  const badge = statusBadge[part.status] || {
+    label: part.status,
+    variant: 'secondary' as const,
+  };
 
   return (
     <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--card)] border border-border/20 shadow-sm">

@@ -69,18 +69,26 @@ export default function DashboardPage() {
         ? [
             apiClient.get('/finance/stats').then((r) => r.data),
             apiClient.get('/customers/count').then((r) => r.data),
-            apiClient.get('/staff/count', { params: { role: 'TECHNICIAN' } }).then((r) => r.data),
+            apiClient
+              .get('/staff/count', { params: { role: 'TECHNICIAN' } })
+              .then((r) => r.data),
           ]
         : [];
       const results = await Promise.all([...basePromises, ...adminPromises]);
       const [logsData, statsData, financeData, customerCount, techCount] = [
         results[0],
         results[1],
-        ...(isAdmin ? [results[2], results[3], results[4]] : [null, null, null]),
+        ...(isAdmin
+          ? [results[2], results[3], results[4]]
+          : [null, null, null]),
       ] as any;
       setActivities(logsData);
       if (isAdmin) {
-        setStats({ ...statsData, customers: customerCount.count, technicians: techCount.count });
+        setStats({
+          ...statsData,
+          customers: customerCount.count,
+          technicians: techCount.count,
+        });
         setFinanceStats(financeData);
       } else {
         setStats(statsData);
@@ -210,8 +218,8 @@ export default function DashboardPage() {
             </CardContent>
             <CardFooter>
               <p className="micro-label text-accent flex items-center gap-1 bg-primary/10 w-fit px-2 py-0.5 rounded">
-                <TrendUp size={12} />{' '}
-                {financeStats.paidCount}/{financeStats.totalInvoices} faktur
+                <TrendUp size={12} /> {financeStats.paidCount}/
+                {financeStats.totalInvoices} faktur
               </p>
             </CardFooter>
           </Card>
@@ -242,11 +250,11 @@ export default function DashboardPage() {
             <CardTitle className="flex items-center gap-2">
               <ClockClockwise size={16} /> Aktivitas Terkini
             </CardTitle>
-                            <Link href="/service-request">
-                              <Button variant="outline" size="sm">
-                                Log Lengkap
-                              </Button>
-                            </Link>
+            <Link href="/service-request">
+              <Button variant="outline" size="sm">
+                Log Lengkap
+              </Button>
+            </Link>
           </CardHeader>
           <CardContent className="max-h-[400px] overflow-y-auto">
             {loadingLogs ? (
@@ -322,11 +330,11 @@ export default function DashboardPage() {
                   </p>
                 </div>
               </div>
-                              <Link href="/master-data">
-                                <Button variant="outline" className="w-full">
-                                  Kelola Database
-                                </Button>
-                              </Link>
+              <Link href="/master-data">
+                <Button variant="outline" className="w-full">
+                  Kelola Database
+                </Button>
+              </Link>
             </CardContent>
           </Card>
         )}

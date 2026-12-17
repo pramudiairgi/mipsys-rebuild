@@ -70,14 +70,15 @@ export function DiagnosisModal({
     if (isOpen) resetForm();
   }, [isOpen]);
 
-  const canEditExisting = currentStatus === 'WAITING_APPROVE' || currentStatus === 'SERVICE';
+  const canEditExisting =
+    currentStatus === 'WAITING_APPROVE' || currentStatus === 'SERVICE';
 
   useEffect(() => {
     if (!isOpen || !serviceRequestId) return;
     fetchExistingParts();
     srApi.getDetail(ticketNumber).then(
       (d: any) => setSrModel(d?.modelName || d?.model_name || ''),
-      () => setSrModel('')
+      () => setSrModel(''),
     );
   }, [isOpen, serviceRequestId]);
 
@@ -133,37 +134,49 @@ export function DiagnosisModal({
   }
 
   function handleSelectPart(part: any) {
-    const alreadySelected = selectedParts.find((p) => p.sparePartId === part.id);
+    const alreadySelected = selectedParts.find(
+      (p) => p.sparePartId === part.id,
+    );
     if (alreadySelected) {
       toast.error('Part sudah ditambahkan');
       return;
     }
     if (part.compatible === false) {
-      const allowed = (part.compatibleModels ?? []).join(', ') || 'tidak ada model terdaftar';
-      toast.error(`Part tidak kompatibel dengan ${srModel || 'model unit ini'}. Cocok untuk: ${allowed}.`);
+      const allowed =
+        (part.compatibleModels ?? []).join(', ') || 'tidak ada model terdaftar';
+      toast.error(
+        `Part tidak kompatibel dengan ${srModel || 'model unit ini'}. Cocok untuk: ${allowed}.`,
+      );
       return;
     }
 
-    setSelectedParts([...selectedParts, {
-      sparePartId: part.id,
-      partName: part.partName,
-      partCode: part.partCode,
-      price: Number(part.price ?? 0),
-      quantity: 1,
-    }]);
+    setSelectedParts([
+      ...selectedParts,
+      {
+        sparePartId: part.id,
+        partName: part.partName,
+        partCode: part.partCode,
+        price: Number(part.price ?? 0),
+        quantity: 1,
+      },
+    ]);
 
     setSearchQuery('');
     setSearchResults([]);
   }
 
   function updatePartQuantity(sparePartId: number, quantity: number) {
-    setSelectedParts(selectedParts.map((p) =>
-      p.sparePartId === sparePartId ? { ...p, quantity } : p
-    ));
+    setSelectedParts(
+      selectedParts.map((p) =>
+        p.sparePartId === sparePartId ? { ...p, quantity } : p,
+      ),
+    );
   }
 
   function removeSelectedPart(sparePartId: number) {
-    setSelectedParts(selectedParts.filter((p) => p.sparePartId !== sparePartId));
+    setSelectedParts(
+      selectedParts.filter((p) => p.sparePartId !== sparePartId),
+    );
   }
 
   async function handleSubmit() {
@@ -185,7 +198,9 @@ export function DiagnosisModal({
         performedBy: user?.staffId,
       });
 
-      toast.success(`Status → ${newStatus}. ${selectedParts.length} part diusulkan.`);
+      toast.success(
+        `Status → ${newStatus}. ${selectedParts.length} part diusulkan.`,
+      );
       onSuccess();
       onClose();
     } catch (e: unknown) {
@@ -197,20 +212,23 @@ export function DiagnosisModal({
 
   const totalPartCost = selectedParts.reduce(
     (sum, p) => sum + p.price * p.quantity,
-    0
+    0,
   );
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogPortal>
         <DialogOverlay />
-          <DialogPrimitive.Content className="fixed left-[50%] top-[50%] z-60 grid w-full max-w-xl translate-x-[-50%] translate-y-[-50%] gap-4 border border-border/20 bg-[var(--popover)] shadow-lg duration-200 sm:rounded-2xl p-0 overflow-hidden">
+        <DialogPrimitive.Content className="fixed left-[50%] top-[50%] z-60 grid w-full max-w-xl translate-x-[-50%] translate-y-[-50%] gap-4 border border-border/20 bg-[var(--popover)] shadow-lg duration-200 sm:rounded-2xl p-0 overflow-hidden">
           <DialogDescription className="sr-only">
             Form diagnosis teknisi untuk service request
           </DialogDescription>
 
           <form
-            onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSubmit();
+            }}
             className="flex flex-col h-full text-left"
           >
             <ModalHeader ticketNumber={ticketNumber} onClose={onClose} />
@@ -236,7 +254,11 @@ export function DiagnosisModal({
                   penawaran sebelum menyetujui.
                 </p>
               )}
-              <ExistingPartsList parts={existingParts} canEdit={canEditExisting} onRemove={handleRemoveExisting} />
+              <ExistingPartsList
+                parts={existingParts}
+                canEdit={canEditExisting}
+                onRemove={handleRemoveExisting}
+              />
             </div>
 
             <ModalFooter
@@ -274,12 +296,7 @@ function ModalHeader({
             </p>
           </div>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={onClose}
-        >
+        <Button type="button" variant="ghost" size="icon-sm" onClick={onClose}>
           <X size={20} aria-hidden="true" />
         </Button>
       </div>
@@ -316,12 +333,17 @@ function StatusInfo() {
         Perubahan Status
       </label>
       <div className="flex items-center gap-3 p-4 rounded-xl bg-[var(--primary)]/10 border border-primary/20">
-        <span className="text-sm font-bold text-[var(--muted-foreground)]">Menunggu Check</span>
+        <span className="text-sm font-bold text-[var(--muted-foreground)]">
+          Menunggu Check
+        </span>
         <span className="text-[var(--primary)] font-bold">&rarr;</span>
-        <span className="text-sm font-black text-[var(--primary)]">Menunggu Persetujuan</span>
+        <span className="text-sm font-black text-[var(--primary)]">
+          Menunggu Persetujuan
+        </span>
       </div>
       <p className="text-[10px] text-[var(--muted-foreground)] ml-1">
-        Part yang ditambahkan akan dicatat sebagai usulan dan belum memotong stok.
+        Part yang ditambahkan akan dicatat sebagai usulan dan belum memotong
+        stok.
       </p>
     </div>
   );
@@ -382,7 +404,12 @@ function PartsSelector({
 
       {isSearching && (
         <div className="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
-          <Loader2 className="motion-safe:animate-spin" size={14} aria-hidden="true" /> Mencari part…
+          <Loader2
+            className="motion-safe:animate-spin"
+            size={14}
+            aria-hidden="true"
+          />{' '}
+          Mencari part…
         </div>
       )}
 
@@ -418,16 +445,24 @@ function PartSearchResult({
       className="w-full justify-between px-4 py-3 h-auto rounded-none border-b border-border/20 last:border-0 hover:bg-[var(--primary)]/10"
     >
       <div className="text-left">
-        <p className="font-bold text-[var(--foreground)] text-sm">{part.partName}</p>
+        <p className="font-bold text-[var(--foreground)] text-sm">
+          {part.partName}
+        </p>
         <p className="text-[10px] text-[var(--muted-foreground)]">
           {part.partCode}
           {part.isUniversal ? (
-            <span className="ml-1 rounded bg-[var(--accent)]/15 px-1 py-px font-black uppercase text-[var(--accent)]">Universal</span>
+            <span className="ml-1 rounded bg-[var(--accent)]/15 px-1 py-px font-black uppercase text-[var(--accent)]">
+              Universal
+            </span>
           ) : (part.compatibleModels ?? []).length > 0 ? (
-            <span className="ml-1">• {(part.compatibleModels ?? []).join(', ')}</span>
+            <span className="ml-1">
+              • {(part.compatibleModels ?? []).join(', ')}
+            </span>
           ) : null}
           {incompatible && (
-            <span className="ml-1 rounded bg-[var(--destructive)]/15 px-1 py-px font-black uppercase text-[var(--destructive)]">Tidak kompatibel</span>
+            <span className="ml-1 rounded bg-[var(--destructive)]/15 px-1 py-px font-black uppercase text-[var(--destructive)]">
+              Tidak kompatibel
+            </span>
           )}
         </p>
       </div>
@@ -456,7 +491,8 @@ function SelectedPartRow({
           {part.partName}
         </p>
         <p className="text-[10px] text-[var(--muted-foreground)]">
-          Rp {part.price.toLocaleString('id-ID')} x {part.quantity} = Rp {(part.price * part.quantity).toLocaleString('id-ID')}
+          Rp {part.price.toLocaleString('id-ID')} x {part.quantity} = Rp{' '}
+          {(part.price * part.quantity).toLocaleString('id-ID')}
         </p>
       </div>
 
@@ -465,7 +501,9 @@ function SelectedPartRow({
           type="number"
           min={1}
           value={part.quantity}
-          onChange={(e) => onUpdateQuantity(part.sparePartId, parseInt(e.target.value) || 1)}
+          onChange={(e) =>
+            onUpdateQuantity(part.sparePartId, parseInt(e.target.value) || 1)
+          }
           className="w-16 h-8 text-center text-sm font-bold"
         />
         <Button
@@ -481,7 +519,15 @@ function SelectedPartRow({
   );
 }
 
-function ExistingPartsList({ parts, canEdit, onRemove }: { parts: OrderPart[]; canEdit?: boolean; onRemove?: (id: number) => void }) {
+function ExistingPartsList({
+  parts,
+  canEdit,
+  onRemove,
+}: {
+  parts: OrderPart[];
+  canEdit?: boolean;
+  onRemove?: (id: number) => void;
+}) {
   if (parts.length === 0) return null;
 
   return (
@@ -495,7 +541,9 @@ function ExistingPartsList({ parts, canEdit, onRemove }: { parts: OrderPart[]; c
           className="flex items-center justify-between p-3 rounded-xl bg-[var(--primary)]/10 border border-primary/30"
         >
           <div>
-            <p className="font-bold text-[var(--foreground)] text-sm">{part.partName}</p>
+            <p className="font-bold text-[var(--foreground)] text-sm">
+              {part.partName}
+            </p>
             <p className="text-[10px] text-[var(--muted-foreground)]">
               {part.partCode} x {part.quantity} — {part.status}
             </p>
@@ -505,7 +553,12 @@ function ExistingPartsList({ parts, canEdit, onRemove }: { parts: OrderPart[]; c
               Rp {Number(part.priceAtAction ?? 0).toLocaleString('id-ID')}
             </p>
             {canEdit && part.status !== 'CANCELLED' && onRemove && (
-              <Button type="button" variant="ghost" size="icon-sm" onClick={() => onRemove(part.id)}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => onRemove(part.id)}
+              >
                 <Trash2 size={14} aria-hidden="true" />
               </Button>
             )}
@@ -553,7 +606,11 @@ function ModalFooter({
           className="flex-1 h-14 rounded-2xl text-xs font-black uppercase gap-2"
         >
           {isSubmitting ? (
-            <Loader2 className="motion-safe:animate-spin" size={18} aria-hidden="true" />
+            <Loader2
+              className="motion-safe:animate-spin"
+              size={18}
+              aria-hidden="true"
+            />
           ) : (
             <CheckCircle2 size={18} aria-hidden="true" />
           )}

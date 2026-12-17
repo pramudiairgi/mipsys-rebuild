@@ -41,7 +41,9 @@ export function ConfirmDialog({
               <AlertTriangle size={24} className="text-[var(--destructive)]" />
             </div>
           )}
-          <DialogTitle className="text-center font-black text-base">{title}</DialogTitle>
+          <DialogTitle className="text-center font-black text-base">
+            {title}
+          </DialogTitle>
           {description && (
             <DialogDescription className="text-center font-bold text-sm">
               {description}

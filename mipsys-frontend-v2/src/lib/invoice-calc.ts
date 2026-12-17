@@ -46,7 +46,10 @@ export function calcInvoice(
   const fee = Number(serviceFee) || 0;
   const subtotal = partsSubtotal + fee;
 
-  const cfg: PpnConfig = typeof ppnRateOrConfig === 'number' ? { ppnRate: ppnRateOrConfig } : ppnRateOrConfig;
+  const cfg: PpnConfig =
+    typeof ppnRateOrConfig === 'number'
+      ? { ppnRate: ppnRateOrConfig }
+      : ppnRateOrConfig;
   const rate = Number(cfg.ppnRate ?? 11);
   const formula = cfg.ppnFormula || 'EXCLUSIVE';
   const rounding = cfg.ppnRounding || 'HALF_UP';
@@ -56,7 +59,7 @@ export function calcInvoice(
   let grandTotal: number;
   if (inclusive) {
     grandTotal = subtotal;
-    ppn = grandTotal * rate / (100 + rate);
+    ppn = (grandTotal * rate) / (100 + rate);
     if (rounding !== 'NONE') ppn = Number(ppn.toFixed(2));
     grandTotal = Number(grandTotal.toFixed(2));
   } else {
@@ -78,7 +81,14 @@ export function calcInvoice(
     grandTotal = subtotal + ppn;
   }
 
-  return { subtotal, partsSubtotal, serviceFee: fee, ppn, grandTotal, ppnRate: rate };
+  return {
+    subtotal,
+    partsSubtotal,
+    serviceFee: fee,
+    ppn,
+    grandTotal,
+    ppnRate: rate,
+  };
 }
 
 export function formatIDR(amount: number | string): string {

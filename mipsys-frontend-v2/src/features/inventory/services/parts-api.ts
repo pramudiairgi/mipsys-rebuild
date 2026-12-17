@@ -20,5 +20,4 @@ export const partsApi = {
     });
     return response.data;
   },
-
 };

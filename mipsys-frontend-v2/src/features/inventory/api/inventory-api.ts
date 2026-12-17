@@ -26,27 +26,38 @@ export const inventoryApi = {
       .then((r) => r.data as InventoryPart[]),
 
   getPart: (id: number) =>
-    apiClient.get(`/inventory/parts/${id}`).then((r) => r.data as InventoryPart),
+    apiClient
+      .get(`/inventory/parts/${id}`)
+      .then((r) => r.data as InventoryPart),
 
   getLowStockAlert: () =>
-    apiClient.get('/inventory/low-stock-alert').then((r) => r.data as InventoryPart[]),
+    apiClient
+      .get('/inventory/low-stock-alert')
+      .then((r) => r.data as InventoryPart[]),
 
   getModels: () =>
     apiClient.get('/inventory/models').then((r) => r.data as string[]),
 
-  updatePart: (id: number, data: {
-    compatibleModelIds?: number[];
-    isUniversal?: boolean;
-  }) =>
-    apiClient.patch(`/spare-parts/${id}`, data).then((r) => r.data),
+  updatePart: (
+    id: number,
+    data: {
+      compatibleModelIds?: number[];
+      isUniversal?: boolean;
+    },
+  ) => apiClient.patch(`/spare-parts/${id}`, data).then((r) => r.data),
 
   getCompatibility: (id: number) =>
     apiClient
       .get(`/spare-parts/${id}/compatibility`)
       .then((r) => r.data as { id: number; name: string }[]),
 
-  reserveStock: (partId: number, data: { quantity: number; srTicketNumber: string; performedBy: number }) =>
-    apiClient.post(`/inventory/parts/${partId}/reserve`, data).then((r) => r.data),
+  reserveStock: (
+    partId: number,
+    data: { quantity: number; srTicketNumber: string; performedBy: number },
+  ) =>
+    apiClient
+      .post(`/inventory/parts/${partId}/reserve`, data)
+      .then((r) => r.data),
 };
 
 export interface CategoryModel {
@@ -60,13 +71,19 @@ export const categoryModelsApi = {
     apiClient.get('/category-models').then((r) => r.data as CategoryModel[]),
 
   getById: (id: number) =>
-    apiClient.get(`/category-models/${id}`).then((r) => r.data as CategoryModel),
+    apiClient
+      .get(`/category-models/${id}`)
+      .then((r) => r.data as CategoryModel),
 
   create: (name: string, description?: string) =>
-    apiClient.post('/category-models', { name, description }).then((r) => r.data),
+    apiClient
+      .post('/category-models', { name, description })
+      .then((r) => r.data),
 
   update: (id: number, name: string, description?: string) =>
-    apiClient.patch(`/category-models/${id}`, { name, description }).then((r) => r.data),
+    apiClient
+      .patch(`/category-models/${id}`, { name, description })
+      .then((r) => r.data),
 
   delete: (id: number) =>
     apiClient.delete(`/category-models/${id}`).then((r) => r.data),

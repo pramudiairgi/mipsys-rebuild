@@ -65,7 +65,12 @@ export function ApproveQuoteModal({
   const [serviceFee, setServiceFee] = useState<string>('0');
   const [savedServiceFee, setSavedServiceFee] = useState<number>(0);
   const [savedPartFee, setSavedPartFee] = useState<number>(0);
-  const [ppnConfig, setPpnConfig] = useState<{ ppnRate: number; ppnFormula: string; ppnRounding: string; ppnInclusive: boolean } | null>(null);
+  const [ppnConfig, setPpnConfig] = useState<{
+    ppnRate: number;
+    ppnFormula: string;
+    ppnRounding: string;
+    ppnInclusive: boolean;
+  } | null>(null);
   const printRef = useRef<HTMLDivElement>(null);
 
   const hasSavedQuote =
@@ -84,9 +89,19 @@ export function ApproveQuoteModal({
         setStep('form');
       }
       fetchProposedParts();
-      financeApi.getPpnConfig().then(setPpnConfig).catch(() => {});
+      financeApi
+        .getPpnConfig()
+        .then(setPpnConfig)
+        .catch(() => {});
     }
-  }, [isOpen, serviceRequestId, initialServiceFee, initialPartFee, hasSavedQuote, forceForm]);
+  }, [
+    isOpen,
+    serviceRequestId,
+    initialServiceFee,
+    initialPartFee,
+    hasSavedQuote,
+    forceForm,
+  ]);
 
   async function fetchProposedParts() {
     if (!serviceRequestId) return;
@@ -94,13 +109,13 @@ export function ApproveQuoteModal({
     try {
       const data = await orderPartsApi.getBySR(serviceRequestId);
       const activeParts = (Array.isArray(data) ? data : []).filter(
-        (p: OrderPart) => p.status !== 'CANCELLED'
+        (p: OrderPart) => p.status !== 'CANCELLED',
       );
       setParts(
         activeParts.map((p) => ({
           ...p,
           lineTotal: Number(p.priceAtAction ?? 0) * p.quantity,
-        }))
+        })),
       );
     } catch {
       setParts([]);
@@ -109,19 +124,26 @@ export function ApproveQuoteModal({
     }
   }
 
-  const totalPartCost = parts.reduce((sum, p) => sum + Number(p.priceAtAction ?? 0) * p.quantity, 0);
+  const totalPartCost = parts.reduce(
+    (sum, p) => sum + Number(p.priceAtAction ?? 0) * p.quantity,
+    0,
+  );
   const serviceFeeNum = parseInt(serviceFee) || 0;
   const grandTotal = totalPartCost + serviceFeeNum;
   const ppnRate = ppnConfig?.ppnRate ?? 11;
-  const ppnInclusive = ppnConfig?.ppnInclusive || ppnConfig?.ppnFormula === 'INCLUSIVE';
+  const ppnInclusive =
+    ppnConfig?.ppnInclusive || ppnConfig?.ppnFormula === 'INCLUSIVE';
   const ppnRounding = ppnConfig?.ppnRounding || 'HALF_UP';
   let ppn: number;
   let totalAfterPpn: number;
   if (ppnInclusive) {
     totalAfterPpn = grandTotal;
-    ppn = Number((grandTotal * ppnRate / (100 + ppnRate)).toFixed(2));
+    ppn = Number(((grandTotal * ppnRate) / (100 + ppnRate)).toFixed(2));
   } else {
-    ppn = ppnRounding === 'NONE' ? grandTotal * ppnRate / 100 : Math.round(grandTotal * ppnRate / 100);
+    ppn =
+      ppnRounding === 'NONE'
+        ? (grandTotal * ppnRate) / 100
+        : Math.round((grandTotal * ppnRate) / 100);
     totalAfterPpn = grandTotal + ppn;
   }
 
@@ -182,7 +204,10 @@ export function ApproveQuoteModal({
             <div className="flex flex-col h-full text-left max-h-[90vh]">
               {step === 'form' ? (
                 <>
-                  <FormHeader ticketNumber={ticketNumber} onClose={handleClose} />
+                  <FormHeader
+                    ticketNumber={ticketNumber}
+                    onClose={handleClose}
+                  />
 
                   <div className="p-8 space-y-6 overflow-y-auto">
                     <FeeInputs
@@ -199,7 +224,11 @@ export function ApproveQuoteModal({
                       </p>
                     )}
 
-                    <SummaryRow totalPartCost={totalPartCost} serviceFee={serviceFeeNum} ppnConfig={ppnConfig} />
+                    <SummaryRow
+                      totalPartCost={totalPartCost}
+                      serviceFee={serviceFeeNum}
+                      ppnConfig={ppnConfig}
+                    />
                   </div>
 
                   <FormFooter
@@ -210,7 +239,10 @@ export function ApproveQuoteModal({
                 </>
               ) : (
                 <>
-                  <PreviewHeader ticketNumber={ticketNumber} onClose={handleClose} />
+                  <PreviewHeader
+                    ticketNumber={ticketNumber}
+                    onClose={handleClose}
+                  />
 
                   <div className="flex-1 overflow-y-auto">
                     <div className="bg-white p-8">
@@ -295,7 +327,9 @@ function FeeInputs({
             Biaya Jasa (Service Fee) *
           </label>
           <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] font-bold text-sm">Rp</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] font-bold text-sm">
+              Rp
+            </span>
             <Input
               type="text"
               inputMode="numeric"
@@ -320,7 +354,12 @@ function PartsList({
   if (isLoading) {
     return (
       <div className="flex items-center gap-2 text-xs text-[var(--muted-foreground)] py-4">
-        <Loader2 className="motion-safe:animate-spin" size={14} aria-hidden="true" /> Memuat part…
+        <Loader2
+          className="motion-safe:animate-spin"
+          size={14}
+          aria-hidden="true"
+        />{' '}
+        Memuat part…
       </div>
     );
   }
@@ -340,7 +379,9 @@ function PartsList({
             className="flex items-center justify-between p-3 rounded-xl bg-amber-500/10 border border-amber-500/30"
           >
             <div className="flex-1 min-w-0">
-              <p className="font-bold text-[var(--foreground)] text-sm truncate">{part.partName}</p>
+              <p className="font-bold text-[var(--foreground)] text-sm truncate">
+                {part.partName}
+              </p>
               <p className="text-[10px] text-[var(--muted-foreground)]">
                 {part.partCode ?? 'Manual'} x {part.quantity}
               </p>
@@ -353,7 +394,11 @@ function PartsList({
       </div>
 
       <div className="flex items-center gap-2 p-3 rounded-xl bg-[var(--primary)]/10 border border-primary/20">
-        <AlertTriangle size={14} className="text-[var(--primary)] shrink-0" aria-hidden="true" />
+        <AlertTriangle
+          size={14}
+          className="text-[var(--primary)] shrink-0"
+          aria-hidden="true"
+        />
         <p className="text-[10px] text-[var(--primary)] font-bold">
           Setelah disimpan, penawaran bisa dicetak untuk diberikan ke pelanggan.
         </p>
@@ -369,41 +414,66 @@ function SummaryRow({
 }: {
   totalPartCost: number;
   serviceFee: number;
-  ppnConfig?: { ppnRate: number; ppnFormula: string; ppnRounding: string; ppnInclusive: boolean } | null;
+  ppnConfig?: {
+    ppnRate: number;
+    ppnFormula: string;
+    ppnRounding: string;
+    ppnInclusive: boolean;
+  } | null;
 }) {
   const subtotal = totalPartCost + serviceFee;
   const rate = ppnConfig?.ppnRate ?? 11;
-  const inclusive = ppnConfig?.ppnInclusive || ppnConfig?.ppnFormula === 'INCLUSIVE';
+  const inclusive =
+    ppnConfig?.ppnInclusive || ppnConfig?.ppnFormula === 'INCLUSIVE';
   const rounding = ppnConfig?.ppnRounding || 'HALF_UP';
   let ppn: number;
   let grandTotal: number;
   if (inclusive) {
     grandTotal = subtotal;
-    ppn = Number((grandTotal * rate / (100 + rate)).toFixed(2));
+    ppn = Number(((grandTotal * rate) / (100 + rate)).toFixed(2));
   } else {
-    ppn = rounding === 'NONE' ? subtotal * rate / 100 : Math.round(subtotal * rate / 100);
+    ppn =
+      rounding === 'NONE'
+        ? (subtotal * rate) / 100
+        : Math.round((subtotal * rate) / 100);
     grandTotal = subtotal + ppn;
   }
 
   return (
     <div className="space-y-3 p-4 rounded-xl bg-[var(--muted)]/50 border border-border/30">
       <div className="flex justify-between items-center text-sm">
-        <span className="font-bold text-[var(--muted-foreground)]">Biaya Part</span>
-        <span className="font-black text-[var(--foreground)]">Rp {totalPartCost.toLocaleString('id-ID')}</span>
+        <span className="font-bold text-[var(--muted-foreground)]">
+          Biaya Part
+        </span>
+        <span className="font-black text-[var(--foreground)]">
+          Rp {totalPartCost.toLocaleString('id-ID')}
+        </span>
       </div>
       <div className="flex justify-between items-center text-sm">
-        <span className="font-bold text-[var(--muted-foreground)]">Biaya Jasa</span>
-        <span className="font-black text-[var(--foreground)]">Rp {serviceFee.toLocaleString('id-ID')}</span>
+        <span className="font-bold text-[var(--muted-foreground)]">
+          Biaya Jasa
+        </span>
+        <span className="font-black text-[var(--foreground)]">
+          Rp {serviceFee.toLocaleString('id-ID')}
+        </span>
       </div>
       <hr className="border-border/30" />
       <div className="flex justify-between items-center text-sm">
-        <span className="font-bold text-[var(--muted-foreground)]">PPN {rate}%</span>
-        <span className="font-black text-[var(--foreground)]">Rp {ppn.toLocaleString('id-ID')}</span>
+        <span className="font-bold text-[var(--muted-foreground)]">
+          PPN {rate}%
+        </span>
+        <span className="font-black text-[var(--foreground)]">
+          Rp {ppn.toLocaleString('id-ID')}
+        </span>
       </div>
       <hr className="border-border/30" />
       <div className="flex justify-between items-center">
-        <span className="text-sm font-black text-[var(--foreground)]/70">Grand Total</span>
-        <span className="text-xl font-black text-[var(--accent)]">Rp {grandTotal.toLocaleString('id-ID')}</span>
+        <span className="text-sm font-black text-[var(--foreground)]/70">
+          Grand Total
+        </span>
+        <span className="text-xl font-black text-[var(--accent)]">
+          Rp {grandTotal.toLocaleString('id-ID')}
+        </span>
       </div>
     </div>
   );
@@ -435,7 +505,11 @@ function FormFooter({
         className="flex-1 h-14 rounded-2xl text-xs font-black uppercase gap-2 bg-[var(--accent)] hover:bg-[var(--accent)]/90"
       >
         {isSubmitting ? (
-          <Loader2 className="motion-safe:animate-spin" size={18} aria-hidden="true" />
+          <Loader2
+            className="motion-safe:animate-spin"
+            size={18}
+            aria-hidden="true"
+          />
         ) : (
           <Save size={18} aria-hidden="true" />
         )}

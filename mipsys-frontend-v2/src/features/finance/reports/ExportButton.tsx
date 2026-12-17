@@ -37,10 +37,20 @@ export function ExportButton({ invoiceId }: { invoiceId: number }) {
 
   return (
     <div className="flex gap-1">
-      <button onClick={exportXlsx} className="p-1.5 text-[var(--accent)] hover:bg-[var(--accent)]/10 rounded-lg transition-all" title="Export Excel" aria-label="Export Excel">
+      <button
+        onClick={exportXlsx}
+        className="p-1.5 text-[var(--accent)] hover:bg-[var(--accent)]/10 rounded-lg transition-all"
+        title="Export Excel"
+        aria-label="Export Excel"
+      >
         <FileSpreadsheet size={16} aria-hidden="true" />
       </button>
-      <button onClick={exportPdf} className="p-1.5 text-[var(--destructive)] hover:bg-[var(--destructive)]/10 rounded-lg transition-all" title="Export PDF" aria-label="Export PDF">
+      <button
+        onClick={exportPdf}
+        className="p-1.5 text-[var(--destructive)] hover:bg-[var(--destructive)]/10 rounded-lg transition-all"
+        title="Export PDF"
+        aria-label="Export PDF"
+      >
         <FileDown size={16} aria-hidden="true" />
       </button>
     </div>
