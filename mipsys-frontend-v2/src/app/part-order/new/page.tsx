@@ -78,9 +78,13 @@ export default function NewPartOrderPage({
   const [items, setItems] = useState<OrderItem[]>([
     { id: '1', partName: '', modelName: '', qty: 1, price: 0, isEditing: true },
   ]);
-  const [partSearch, setPartSearch] = useState<Record<string, MasterPartOption[]>>({});
+  const [partSearch, setPartSearch] = useState<
+    Record<string, MasterPartOption[]>
+  >({});
   const [searchingRowId, setSearchingRowId] = useState<string | null>(null);
-  const searchTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const searchTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>(
+    {},
+  );
 
   const sp = use(searchParams ?? Promise.resolve<{ id?: string }>({}));
   const editId = sp.id ? Number(sp.id) : null;
@@ -99,7 +103,8 @@ export default function NewPartOrderPage({
         .then((po) => {
           setSupplier(po.supplierName);
           setSupplierCustom(
-            !!po.supplierName && po.supplierName.trim().toUpperCase() !== 'EPSON'
+            !!po.supplierName &&
+              po.supplierName.trim().toUpperCase() !== 'EPSON',
           );
           setItems(
             po.items?.map((item, i) => ({
@@ -122,13 +127,18 @@ export default function NewPartOrderPage({
 
   const normalizeName = (v: string) => v.trim().toLowerCase();
 
-  const isDuplicatePart = (candidate: { sparePartId?: number; partName: string; modelName: string }, excludeId?: string) =>
+  const isDuplicatePart = (
+    candidate: { sparePartId?: number; partName: string; modelName: string },
+    excludeId?: string,
+  ) =>
     items.some((it) => {
       if (it.id === excludeId) return false;
-      if (candidate.sparePartId && it.sparePartId) return it.sparePartId === candidate.sparePartId;
+      if (candidate.sparePartId && it.sparePartId)
+        return it.sparePartId === candidate.sparePartId;
       return (
         normalizeName(it.partName) === normalizeName(candidate.partName) &&
-        normalizeName(it.modelName || '') === normalizeName(candidate.modelName || '')
+        normalizeName(it.modelName || '') ===
+          normalizeName(candidate.modelName || '')
       );
     });
 
@@ -148,7 +158,8 @@ export default function NewPartOrderPage({
         const filtered = (Array.isArray(results) ? results : []).filter(
           (p: any) =>
             !items.some(
-              (it) => it.id !== rowId && it.sparePartId && it.sparePartId === p.id,
+              (it) =>
+                it.id !== rowId && it.sparePartId && it.sparePartId === p.id,
             ),
         ) as unknown as MasterPartOption[];
         setPartSearch((prev) => ({ ...prev, [rowId]: filtered }));
@@ -162,7 +173,9 @@ export default function NewPartOrderPage({
 
   const handleSelectMasterPart = (rowId: string, part: MasterPartOption) => {
     if (
-      items.some((it) => it.id !== rowId && it.sparePartId && it.sparePartId === part.id)
+      items.some(
+        (it) => it.id !== rowId && it.sparePartId && it.sparePartId === part.id,
+      )
     ) {
       toast.error('Part sudah ada di PO, qty akan digabung saat simpan.');
       return;
@@ -223,9 +236,7 @@ export default function NewPartOrderPage({
     value: string | number | undefined,
   ) => {
     setItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, [field]: value } : item,
-      ),
+      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
     );
   };
 
@@ -246,7 +257,10 @@ export default function NewPartOrderPage({
       const key = item.sparePartId
         ? `sp:${item.sparePartId}`
         : `name:${normalizeName(item.partName)}|${normalizeName(item.modelName || '')}`;
-      if (seen.has(key)) errs.push(`Duplikat part: ${item.partName || '(tanpa nama)'}. Gabung qty dalam satu baris.`);
+      if (seen.has(key))
+        errs.push(
+          `Duplikat part: ${item.partName || '(tanpa nama)'}. Gabung qty dalam satu baris.`,
+        );
       seen.add(key);
     }
     return errs;
@@ -315,10 +329,13 @@ export default function NewPartOrderPage({
           <Button
             onClick={handleSubmit}
             disabled={isLoading}
-            className="bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--primary-foreground)] font-black px-10 py-6 rounded-2xl shadow-xl shadow-primary/20 transition-all gap-2 uppercase text-xs tracking-widest border-none"
+            className="bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--primary-foreground)] font-black px-10 py-6 rounded-2xl shadow-xl transition-all gap-2 uppercase text-xs tracking-widest border-none"
           >
             {isLoading ? (
-              <SpinnerIcon data-icon="inline-start" className="motion-safe:animate-spin" />
+              <SpinnerIcon
+                data-icon="inline-start"
+                className="motion-safe:animate-spin"
+              />
             ) : (
               <FloppyDiskIcon data-icon="inline-start" aria-hidden="true" />
             )}
@@ -331,7 +348,10 @@ export default function NewPartOrderPage({
         <div className="bg-[var(--destructive)]/10 border border-destructive/30 rounded-2xl p-5">
           <ul className="list-disc list-inside flex flex-col gap-1">
             {errors.map((e, i) => (
-              <li key={i} className="text-sm font-bold text-[var(--destructive)]">
+              <li
+                key={i}
+                className="text-sm font-bold text-[var(--destructive)]"
+              >
                 {e}
               </li>
             ))}
@@ -364,12 +384,17 @@ export default function NewPartOrderPage({
                     }
                   }}
                 >
-                  <SelectTrigger className="w-full h-12 rounded-xl border border-border/15 bg-[var(--muted)]/50 font-bold" aria-label="Pilih supplier">
+                  <SelectTrigger
+                    className="w-full h-12 rounded-xl border border-border/15 bg-[var(--muted)]/50 font-bold"
+                    aria-label="Pilih supplier"
+                  >
                     <SelectValue placeholder="Pilih Supplier" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="EPSON">EPSON</SelectItem>
-                    <SelectItem value="LAINNYA">Lainnya (input manual)</SelectItem>
+                    <SelectItem value="LAINNYA">
+                      Lainnya (input manual)
+                    </SelectItem>
                   </SelectContent>
                 </Select>
                 {supplierCustom && (
@@ -398,8 +423,8 @@ export default function NewPartOrderPage({
                   variant="ghost"
                   className="text-[var(--foreground)] hover:bg-[var(--muted)] font-black text-[10px] uppercase tracking-widest gap-2 border-none"
                 >
-                  <PlusIcon data-icon="inline-start" aria-hidden="true" /> Tambah
-                  Row
+                  <PlusIcon data-icon="inline-start" aria-hidden="true" />{' '}
+                  Tambah Row
                 </Button>
               </div>
             </CardHeader>
@@ -432,17 +457,22 @@ export default function NewPartOrderPage({
                               {item.sparePartId ? (
                                 <p className="mt-1 text-[10px] font-bold text-[var(--accent)]">
                                   Dari master #{item.sparePartId}
-                                  {typeof item.stock === 'number' ? ` • Stok: ${item.stock}` : ''}
+                                  {typeof item.stock === 'number'
+                                    ? ` • Stok: ${item.stock}`
+                                    : ''}
                                 </p>
                               ) : (
                                 item.partName.trim().length >= 2 && (
                                   <p className="mt-1 text-[10px] text-[var(--muted-foreground)]">
-                                    Tidak ketemu? Akan disimpan sebagai part baru (manual fallback).
+                                    Tidak ketemu? Akan disimpan sebagai part
+                                    baru (manual fallback).
                                   </p>
                                 )
                               )}
                               {searchingRowId === item.id && (
-                                <p className="mt-1 text-[10px] text-[var(--muted-foreground)]">Mencari master...</p>
+                                <p className="mt-1 text-[10px] text-[var(--muted-foreground)]">
+                                  Mencari master...
+                                </p>
                               )}
                               {(partSearch[item.id]?.length ?? 0) > 0 && (
                                 <div className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-border/30 bg-[var(--card)] shadow-xl">
@@ -450,22 +480,31 @@ export default function NewPartOrderPage({
                                     <button
                                       key={p.id}
                                       type="button"
-                                      onClick={() => handleSelectMasterPart(item.id, p)}
+                                      onClick={() =>
+                                        handleSelectMasterPart(item.id, p)
+                                      }
                                       className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left hover:bg-[var(--primary)]/10"
                                     >
                                       <span>
-                                        <span className="block text-sm font-bold text-[var(--foreground)]">{p.partName}</span>
+                                        <span className="block text-sm font-bold text-[var(--foreground)]">
+                                          {p.partName}
+                                        </span>
                                         <span className="block text-[10px] text-[var(--muted-foreground)]">
-                                          {p.partCode} • {p.modelName || '-'} • Stok: {p.stock}
+                                          {p.partCode} • {p.modelName || '-'} •
+                                          Stok: {p.stock}
                                           {p.isUniversal
                                             ? ' • Universal'
-                                            : (p.compatibleModels ?? []).length > 0
+                                            : (p.compatibleModels ?? [])
+                                                  .length > 0
                                               ? ` • ${(p.compatibleModels ?? []).join(', ')}`
                                               : ''}
                                         </span>
                                       </span>
                                       <span className="text-sm font-black text-[var(--primary)]">
-                                        Rp {Number(p.price ?? 0).toLocaleString('id-ID')}
+                                        Rp{' '}
+                                        {Number(p.price ?? 0).toLocaleString(
+                                          'id-ID',
+                                        )}
                                       </span>
                                     </button>
                                   ))}
@@ -535,7 +574,10 @@ export default function NewPartOrderPage({
                                 updateItem(item.id, 'modelName', value)
                               }
                             >
-                              <SelectTrigger className="w-full" aria-label="Pilih model printer">
+                              <SelectTrigger
+                                className="w-full"
+                                aria-label="Pilih model printer"
+                              >
                                 <SelectValue placeholder="Pilih Model" />
                               </SelectTrigger>
                               <SelectContent>
@@ -560,7 +602,8 @@ export default function NewPartOrderPage({
                               size="icon"
                               className={cn(
                                 'rounded-xl',
-                                item.isEditing && 'bg-[var(--accent)] text-[var(--accent-foreground)] hover:bg-[var(--accent)]/90',
+                                item.isEditing &&
+                                  'bg-[var(--accent)] text-[var(--accent-foreground)] hover:bg-[var(--accent)]/90',
                               )}
                               title={
                                 item.isEditing ? 'Simpan Baris' : 'Edit Baris'

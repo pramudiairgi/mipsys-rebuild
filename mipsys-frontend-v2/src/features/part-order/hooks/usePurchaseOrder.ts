@@ -60,7 +60,10 @@ export const useUpdatePurchaseOrder = () => {
       toast.success('Purchase order berhasil diperbarui');
       return result;
     } catch (error: any) {
-      const message = error?.response?.data?.message || error?.message || 'Gagal memperbarui purchase order';
+      const message =
+        error?.response?.data?.message ||
+        error?.message ||
+        'Gagal memperbarui purchase order';
       toast.error(Array.isArray(message) ? message[0] : message);
       throw error;
     } finally {
@@ -81,7 +84,10 @@ export const useCreatePurchaseOrder = () => {
       toast.success('Purchase order berhasil dibuat');
       return result;
     } catch (error: any) {
-      const message = error?.response?.data?.message || error?.message || 'Gagal membuat purchase order';
+      const message =
+        error?.response?.data?.message ||
+        error?.message ||
+        'Gagal membuat purchase order';
       toast.error(Array.isArray(message) ? message[0] : message);
       throw error;
     } finally {
@@ -102,7 +108,10 @@ export const useUpdatePurchaseOrderStatus = () => {
       toast.success('Status purchase order berhasil diperbarui');
       return result;
     } catch (error: any) {
-      const message = error?.response?.data?.message || error?.message || 'Gagal memperbarui status';
+      const message =
+        error?.response?.data?.message ||
+        error?.message ||
+        'Gagal memperbarui status';
       toast.error(Array.isArray(message) ? message[0] : message);
       throw error;
     } finally {

@@ -6,7 +6,6 @@ import {
   ShoppingBag,
   Plus,
   Search,
-  ArrowUpRight,
   Clock,
   CheckCircle2,
   Pencil,
@@ -16,20 +15,32 @@ import {
 import { useAuth } from '@/src/lib/auth-context';
 import { Button } from '@/src/components/ui/button';
 import { Input } from '@/src/components/ui/input';
-import { Card, CardContent } from '@/src/components/ui/card';
-import { Badge } from '@/src/components/ui/badge';
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/src/components/ui/card';
 import { PageHeader } from '@/src/components/ui/page-header';
 import { DataTable } from '@/src/components/ui/data-table';
 import type { Column } from '@/src/components/ui/data-table';
 import { PODetailModal } from '@/src/features/part-order/components/PODetailModal';
 import { usePurchaseOrders } from '@/src/features/part-order/hooks/usePurchaseOrder';
-import {
-  PO_STATUS_LABEL,
-  PO_STATUS_BADGE,
-} from '@/src/features/part-order/types';
+import { PO_STATUS_LABEL } from '@/src/features/part-order/types';
 import type { PurchaseOrder, PoStatus } from '@/src/features/part-order/types';
+import { POStatusBadge } from '@/src/features/part-order/components/POStatusBadge';
+import { Badge } from '@/src/components/ui/badge';
+import { Progress } from '@/src/components/ui/progress';
 
-const PENDING_STATUSES: PoStatus[] = ['DRAFT', 'REQUESTED', 'APPROVED', 'ORDERED'];
+const PENDING_STATUSES: PoStatus[] = [
+  'DRAFT',
+  'REQUESTED',
+  'APPROVED',
+  'ORDERED',
+];
 
 export default function PartOrderPage() {
   const { user } = useAuth();
@@ -43,10 +54,11 @@ export default function PartOrderPage() {
     let result = orders;
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
-      result = result.filter((o) =>
-        o.poNumber.toLowerCase().includes(q) ||
-        o.supplierName.toLowerCase().includes(q) ||
-        o.items?.some((i) => i.partName?.toLowerCase().includes(q)),
+      result = result.filter(
+        (o) =>
+          o.poNumber.toLowerCase().includes(q) ||
+          o.supplierName.toLowerCase().includes(q) ||
+          o.items?.some((i) => i.partName?.toLowerCase().includes(q)),
       );
     }
     if (statusFilter !== 'ALL') {
@@ -72,17 +84,52 @@ export default function PartOrderPage() {
     })),
   ];
 
+  const pendingPct =
+    stats.total > 0 ? Math.round((stats.pending / stats.total) * 100) : 0;
+  const completedPct =
+    stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0;
+
+  const cards = [
+    {
+      title: 'Total Order',
+      value: stats.total,
+      description: 'Semua pesanan',
+      icon: ShoppingBag,
+      footer: 'Semua status',
+    },
+    {
+      title: 'Pending',
+      value: stats.pending,
+      description: 'Menunggu proses',
+      icon: Clock,
+      footer: `${pendingPct}% dari total order`,
+      progress: pendingPct,
+    },
+    {
+      title: 'Selesai',
+      value: stats.completed,
+      description: 'Barang diterima',
+      icon: CheckCircle2,
+      footer: `${completedPct}% dari total order`,
+      progress: completedPct,
+    },
+  ];
+
   const columns: Column<PurchaseOrder>[] = [
     {
       header: 'No. PO',
       cell: (order) => (
-        <span className="font-bold text-[var(--foreground)]">{order.poNumber}</span>
+        <span className="font-bold text-[var(--foreground)]">
+          {order.poNumber}
+        </span>
       ),
     },
     {
       header: 'Supplier',
       cell: (order) => (
-        <span className="font-bold text-[var(--muted-foreground)]">{order.supplierName}</span>
+        <span className="font-bold text-[var(--muted-foreground)]">
+          {order.supplierName}
+        </span>
       ),
     },
     {
@@ -91,7 +138,10 @@ export default function PartOrderPage() {
         <span className="text-sm text-[var(--muted-foreground)] font-medium max-w-[200px] truncate block">
           {order.items
             ? order.items
-                .map((i) => `${i.partName || `#${i.sparePartId}`} (x${i.quantity})`)
+                .map(
+                  (i) =>
+                    `${i.partName || `#${i.sparePartId}`} (x${i.quantity})`,
+                )
                 .join(', ')
             : '-'}
         </span>
@@ -102,7 +152,9 @@ export default function PartOrderPage() {
       cell: (order) => (
         <span className="text-sm text-[var(--muted-foreground)] font-medium max-w-[150px] truncate block">
           {order.items
-            ? [...new Set(order.items.map((i) => i.modelName).filter(Boolean))].join(', ') || '-'
+            ? [
+                ...new Set(order.items.map((i) => i.modelName).filter(Boolean)),
+              ].join(', ') || '-'
             : '-'}
         </span>
       ),
@@ -112,11 +164,7 @@ export default function PartOrderPage() {
       headerClassName: 'text-center',
       cell: (order) => (
         <div className="flex justify-center">
-          <Badge
-            className={`${PO_STATUS_BADGE[order.status]} border-none font-black text-[9px] px-3 uppercase tracking-tighter shadow-none`}
-          >
-            {PO_STATUS_LABEL[order.status]}
-          </Badge>
+          <POStatusBadge status={order.status} />
         </div>
       ),
     },
@@ -181,7 +229,7 @@ export default function PartOrderPage() {
           </Button>
           {isAdmin && (
             <Link href="/part-order/new">
-              <Button className="bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--primary-foreground)] font-black px-6 py-6 rounded-2xl shadow-xl shadow-primary/20 transition-all flex gap-2 uppercase text-xs tracking-widest border-none">
+              <Button className="bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--primary-foreground)] font-black px-6 py-6 rounded-2xl shadow-xl transition-all flex gap-2 uppercase text-xs tracking-widest border-none">
                 <Plus size={18} strokeWidth={3} /> Buat Order Baru
               </Button>
             </Link>
@@ -189,35 +237,41 @@ export default function PartOrderPage() {
         </div>
       </PageHeader>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {[
-          { title: 'Total Order', value: String(stats.total), icon: <ShoppingBag size={16} className="text-[var(--primary)]" />, subtitle: 'Semua pesanan' },
-          { title: 'Pending', value: String(stats.pending).padStart(2, '0'), icon: <Clock size={16} className="text-amber-500" />, subtitle: 'Menunggu Proses' },
-          { title: 'Selesai', value: String(stats.completed).padStart(2, '0'), icon: <CheckCircle2 size={16} className="text-emerald-500" />, subtitle: 'Barang Diterima' },
-        ].map(({ title, value, icon, subtitle }) => (
-          <Card key={title} className="border-none rounded-[2rem] shadow-sm hover:shadow-md transition-all group overflow-hidden bg-[var(--card)]">
-            <CardContent className="p-4">
-              <div className="flex justify-between items-start">
-                <div className="p-2 bg-[var(--muted)]/50 rounded-2xl group-hover:bg-[var(--primary)]/10 transition-colors text-[var(--foreground)]" aria-hidden="true">
-                  {icon}
-                </div>
-                <ArrowUpRight size={14} className="text-[var(--muted-foreground)]" aria-hidden="true" />
-              </div>
-              <div className="mt-2 space-y-0.5">
-                <p className="text-[10px] font-black text-[var(--muted-foreground)] uppercase tracking-widest">{title}</p>
-                <div className="flex items-baseline gap-2">
-                  <h3 className="text-2xl font-bold text-[var(--foreground)]">{value}</h3>
-                  <span className="text-[10px] font-bold text-[var(--muted-foreground)]">{subtitle}</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {cards.map(
+          ({ title, value, description, icon: Icon, footer, progress }) => (
+            <Card key={title}>
+              <CardHeader>
+                <CardTitle>{title}</CardTitle>
+                <CardDescription>{description}</CardDescription>
+                <CardAction>
+                  <Badge variant="outline">
+                    <Icon size={14} aria-hidden="true" />
+                  </Badge>
+                </CardAction>
+              </CardHeader>
+              <CardContent>
+                <p className="font-heading text-3xl font-semibold tabular-nums">
+                  {value}
+                </p>
+                {typeof progress === 'number' && (
+                  <Progress value={progress} className="mt-3" />
+                )}
+              </CardContent>
+              <CardFooter>
+                <Badge variant="secondary">{footer}</Badge>
+              </CardFooter>
+            </Card>
+          ),
+        )}
       </div>
-
       <div className="flex flex-col md:flex-row gap-4 bg-[var(--card)] p-3 rounded-[2rem] border border-border/15 shadow-sm">
         <div className="relative flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]" size={18} aria-hidden="true" />
+          <Search
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
+            size={18}
+            aria-hidden="true"
+          />
           <Input
             placeholder="Cari nama item..."
             value={searchTerm}
@@ -245,7 +299,12 @@ export default function PartOrderPage() {
         data={filteredOrders}
         keyExtractor={(order) => order.id}
         isLoading={isLoading}
-        headerTitle={<><ShoppingBag size={16} aria-hidden="true" /> Daftar Pesanan Suku Cadang</>}
+        headerTitle={
+          <>
+            <ShoppingBag size={16} aria-hidden="true" /> Daftar Pesanan Suku
+            Cadang
+          </>
+        }
         footer={
           <p className="text-[10px] font-black text-[var(--muted-foreground)] uppercase tracking-widest italic">
             Menampilkan {filteredOrders.length} dari {orders.length} pesanan
@@ -255,7 +314,11 @@ export default function PartOrderPage() {
       />
 
       {selectedPoId && (
-        <PODetailModal poId={selectedPoId} onClose={() => setSelectedPoId(null)} onRefresh={refetch} />
+        <PODetailModal
+          poId={selectedPoId}
+          onClose={() => setSelectedPoId(null)}
+          onRefresh={refetch}
+        />
       )}
     </div>
   );

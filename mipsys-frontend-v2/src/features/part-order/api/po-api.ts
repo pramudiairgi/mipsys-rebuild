@@ -1,5 +1,10 @@
 import { apiClient } from '@/src/lib/api-client';
-import type { PurchaseOrder, CreatePurchaseOrderDto, PoStatus, ReceivePoItem } from '../types';
+import type {
+  PurchaseOrder,
+  CreatePurchaseOrderDto,
+  PoStatus,
+  ReceivePoItem,
+} from '../types';
 
 export const poApi = {
   getAll: async (): Promise<PurchaseOrder[]> => {
@@ -23,12 +28,22 @@ export const poApi = {
   },
 
   updateStatus: async (id: number, status: PoStatus, performedBy?: number) => {
-    const response = await apiClient.patch(`/purchase-orders/${id}/status`, { status, performedBy });
+    const response = await apiClient.patch(`/purchase-orders/${id}/status`, {
+      status,
+      performedBy,
+    });
     return response.data;
   },
 
-  receivePO: async (id: number, items: ReceivePoItem[], performedBy?: number) => {
-    const response = await apiClient.patch(`/purchase-orders/${id}/receive`, { items, performedBy });
+  receivePO: async (
+    id: number,
+    items: ReceivePoItem[],
+    performedBy?: number,
+  ) => {
+    const response = await apiClient.patch(`/purchase-orders/${id}/receive`, {
+      items,
+      performedBy,
+    });
     return response.data;
   },
 };

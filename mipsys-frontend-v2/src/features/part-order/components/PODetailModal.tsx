@@ -2,13 +2,33 @@
 
 import { useState, useEffect } from 'react';
 import { poApi } from '../api/po-api';
-import { PO_STATUS_LABEL, PO_STATUS_BADGE } from '../types';
+import { PO_STATUS_LABEL } from '../types';
 import type { PurchaseOrder, PoStatus } from '../types';
 import { POReceivingModal } from './POReceivingModal';
 import { useAuth } from '@/src/lib/auth-context';
 import { toast } from 'react-hot-toast';
 import { Loader2, X } from 'lucide-react';
 import { ConfirmDialog } from '@/src/components/ui/confirm-dialog';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/src/components/ui/dialog';
+import { Button } from '@/src/components/ui/button';
+import { POStatusBadge } from '@/src/features/part-order/components/POStatusBadge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/src/components/ui/table';
 
 interface PODetailModalProps {
   poId: number;
@@ -16,10 +36,13 @@ interface PODetailModalProps {
   onRefresh: () => void;
 }
 
-export function PODetailModal({ poId, onClose, onRefresh }: PODetailModalProps) {
+export function PODetailModal({
+  poId,
+  onClose,
+  onRefresh,
+}: PODetailModalProps) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
-  const isTechnician = user?.role === 'TECHNICIAN' || user?.role === 'SUPER_ADMIN';
   const [po, setPo] = useState<PurchaseOrder | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [showReceiving, setShowReceiving] = useState(false);
@@ -28,7 +51,6 @@ export function PODetailModal({ poId, onClose, onRefresh }: PODetailModalProps) 
 
   async function loadPO() {
     try {
-      setIsLoading(true);
       const result = await poApi.getById(poId);
       setPo(result);
     } catch {
@@ -39,7 +61,29 @@ export function PODetailModal({ poId, onClose, onRefresh }: PODetailModalProps) 
     }
   }
 
-  useEffect(() => { loadPO(); }, [poId]);
+  useEffect(() => {
+    let cancelled = false;
+
+    poApi
+      .getById(poId)
+      .then((result) => {
+        if (!cancelled) setPo(result);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          toast.error('Gagal memuat detail PO');
+          onClose();
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [poId]);
 
   async function handleStatusChange(newStatus: PoStatus) {
     setStatusLoading(true);
@@ -49,7 +93,9 @@ export function PODetailModal({ poId, onClose, onRefresh }: PODetailModalProps) 
       await loadPO();
       onRefresh();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Gagal update status');
+      toast.error(
+        error instanceof Error ? error.message : 'Gagal update status',
+      );
     } finally {
       setStatusLoading(false);
     }
@@ -57,128 +103,249 @@ export function PODetailModal({ poId, onClose, onRefresh }: PODetailModalProps) 
 
   if (isLoading) {
     return (
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
-        <div className="bg-[var(--card)] rounded-xl p-8 shadow-2xl">
-          <Loader2 className="motion-safe:animate-spin mx-auto text-[var(--primary)]" size={24} />
-        </div>
-      </div>
+      <Dialog
+        open
+        onOpenChange={(isOpen) => {
+          if (!isOpen) onClose();
+        }}
+      >
+        <DialogContent className="sm:max-w-3xl" showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>Memuat detail PO</DialogTitle>
+            <DialogDescription>Mohon tunggu sebentar.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-10 animate-pulse bg-muted" />
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     );
   }
 
   if (!po) return null;
 
-  const totalReceived = po.items?.reduce((sum, i) => sum + (i.receivedQty || 0), 0) ?? 0;
+  const totalReceived =
+    po.items?.reduce((sum, i) => sum + (i.receivedQty || 0), 0) ?? 0;
   const totalOrdered = po.items?.reduce((sum, i) => sum + i.quantity, 0) ?? 0;
 
-  const statusActions: Record<string, { label: string; handler: () => void; roles: string[] } | null> = {
-    DRAFT: { label: 'Minta Approval', handler: () => handleStatusChange('REQUESTED'), roles: ['ADMIN', 'TECHNICIAN'] },
-    REQUESTED: { label: 'Setujui', handler: () => handleStatusChange('APPROVED'), roles: ['ADMIN'] },
-    APPROVED: { label: 'Pesan ke Pusat', handler: () => handleStatusChange('ORDERED'), roles: ['ADMIN'] },
-    ORDERED: { label: 'Tandai Dikirim', handler: () => handleStatusChange('SHIPPED'), roles: ['ADMIN'] },
+  const statusActions: Record<
+    string,
+    { label: string; handler: () => void; roles: string[] } | null
+  > = {
+    DRAFT: {
+      label: 'Minta Approval',
+      handler: () => handleStatusChange('REQUESTED'),
+      roles: ['ADMIN', 'TECHNICIAN'],
+    },
+    REQUESTED: {
+      label: 'Setujui',
+      handler: () => handleStatusChange('APPROVED'),
+      roles: ['ADMIN'],
+    },
+    APPROVED: {
+      label: 'Pesan ke Pusat',
+      handler: () => handleStatusChange('ORDERED'),
+      roles: ['ADMIN'],
+    },
+    ORDERED: {
+      label: 'Tandai Dikirim',
+      handler: () => handleStatusChange('SHIPPED'),
+      roles: ['ADMIN'],
+    },
   };
 
   const rawAction = statusActions[po.status];
   const primaryAction =
     rawAction && rawAction.roles.includes(user?.role ?? '') ? rawAction : null;
-  const canReceive = isAdmin && (po.status === 'SHIPPED' || po.status === 'PARTIALLY_RECEIVED');
+  const canReceive =
+    isAdmin && (po.status === 'SHIPPED' || po.status === 'PARTIALLY_RECEIVED');
   const canCancel = isAdmin && !['RECEIVED', 'CANCELLED'].includes(po.status);
+
+  function formatRupiah(value?: string | number | null) {
+    return `Rp ${new Intl.NumberFormat('id-ID').format(Number(value) || 0)}`;
+  }
+
+  function formatDate(value?: string | null) {
+    return value ? new Date(value).toLocaleDateString('id-ID') : '-';
+  }
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200" role="dialog" aria-modal="true">
-        <div className="bg-[var(--card)] rounded-xl shadow-2xl max-w-3xl w-full mx-4 max-h-[80vh] overflow-y-auto border border-border/30 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-200">
-          <div className="p-6 border-b border-border flex justify-between items-start">
-            <div>
-              <h2 className="text-lg font-bold text-[var(--foreground)]">{po.poNumber}</h2>
-              <span className={`inline-block mt-1 px-3 py-1 rounded-full text-xs font-black uppercase tracking-tight ${PO_STATUS_BADGE[po.status]}`}>
-                {PO_STATUS_LABEL[po.status]}
-              </span>
+      <Dialog
+        open
+        onOpenChange={(isOpen) => {
+          if (!isOpen) onClose();
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-3xl max-h-[85vh] overflow-y-auto"
+          showCloseButton={false}
+        >
+          <DialogHeader className="relative pr-8">
+            <div className="flex flex-wrap items-center gap-2">
+              <DialogTitle>{po.poNumber}</DialogTitle>
+              <POStatusBadge status={po.status} />
             </div>
-            <button onClick={onClose} className="p-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--muted)]/50 transition-all" aria-label="Tutup detail">
-              <X size={20} aria-hidden="true" />
-            </button>
-          </div>
-
+            <DialogDescription>Detail purchase order</DialogDescription>
+            <DialogClose asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="absolute right-0 top-0"
+                aria-label="Tutup detail"
+              >
+                <X size={16} aria-hidden="true" />
+              </Button>
+            </DialogClose>
+          </DialogHeader>
           <div className="p-6 space-y-4">
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div><span className="text-[var(--muted-foreground)]">Supplier:</span> <span className="font-semibold text-[var(--foreground)]">{po.supplierName}</span></div>
-              <div><span className="text-[var(--muted-foreground)]">Total:</span> <span className="font-semibold text-[var(--foreground)]">Rp {parseFloat(po.totalAmount || '0').toLocaleString('id-ID')}</span></div>
-              <div><span className="text-[var(--muted-foreground)]">Tanggal:</span> <span className="font-semibold text-[var(--foreground)]">{po.createdAt ? new Date(po.createdAt).toLocaleDateString('id-ID') : '-'}</span></div>
-              <div><span className="text-[var(--muted-foreground)]">Diterima:</span> <span className="font-semibold text-[var(--foreground)]">{totalReceived}/{totalOrdered}</span></div>
+            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <dt className="text-muted-foreground">Supplier</dt>
+                <dd className="font-medium">{po.supplierName}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Total</dt>
+                <dd className="font-medium tabular-nums">
+                  {formatRupiah(po.totalAmount)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Tanggal Order</dt>
+                <dd className="font-medium">
+                  {formatDate(po.orderDate ?? po.createdAt)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Estimasi Datang</dt>
+                <dd className="font-medium">{formatDate(po.expectedDate)}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Tanggal Diterima</dt>
+                <dd className="font-medium">{formatDate(po.receivedDate)}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Diterima</dt>
+                <dd className="font-medium tabular-nums">
+                  {totalReceived}/{totalOrdered}
+                </dd>
+              </div>
+            </dl>
+            <div>
+              <h3 className="font-bold text-[var(--foreground)] mb-2">Items</h3>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nama Part</TableHead>
+                    <TableHead>Model</TableHead>
+                    <TableHead className="text-right">Qty</TableHead>
+                    <TableHead className="text-right">Harga</TableHead>
+                    <TableHead className="text-right">Diterima</TableHead>
+                    <TableHead className="text-right">Subtotal</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {po.items?.length ? (
+                    po.items.map((item) => {
+                      const subtotal =
+                        item.quantity * (Number(item.unitPrice) || 0);
+                      return (
+                        <TableRow key={item.id}>
+                          <TableCell className="font-medium">
+                            {item.partName || `Part #${item.sparePartId}`}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {item.modelName || '-'}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {item.quantity}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {formatRupiah(item.unitPrice)}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {item.receivedQty || 0}
+                          </TableCell>
+                          <TableCell className="text-right font-medium tabular-nums">
+                            {formatRupiah(subtotal)}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  ) : (
+                    <TableRow>
+                      <TableCell
+                        colSpan={6}
+                        className="text-center text-muted-foreground"
+                      >
+                        Belum ada item.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+                <TableFooter>
+                  <TableRow>
+                    <TableCell colSpan={5}>Total</TableCell>
+                    <TableCell className="text-right font-medium tabular-nums">
+                      {formatRupiah(po.totalAmount)}
+                    </TableCell>
+                  </TableRow>
+                </TableFooter>
+              </Table>
             </div>
 
             {po.notes && (
-              <div className="p-3 bg-[var(--muted)]/30 rounded-lg text-sm text-[var(--foreground)]/80">{po.notes}</div>
+              <div className="border bg-muted/50 p-3 text-sm text-muted-foreground">
+                {po.notes}
+              </div>
             )}
 
-            <div>
-              <h3 className="font-bold text-[var(--foreground)] mb-2">Items</h3>
-              <table className="w-full text-sm">
-                <thead className="bg-[var(--muted)]/50">
-                  <tr>
-                    <th className="text-left py-2 px-3 font-bold text-[var(--muted-foreground)]">Nama Part</th>
-                    <th className="text-right py-2 px-3 font-bold text-[var(--muted-foreground)]">Qty</th>
-                    <th className="text-right py-2 px-3 font-bold text-[var(--muted-foreground)]">Harga</th>
-                    <th className="text-right py-2 px-3 font-bold text-[var(--muted-foreground)]">Diterima</th>
-                    <th className="text-right py-2 px-3 font-bold text-[var(--muted-foreground)]">Subtotal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {po.items?.map((item) => {
-                    const subtotal = item.quantity * parseFloat(item.unitPrice || '0');
-                    return (
-                      <tr key={item.id} className="border-b border-border/50">
-                        <td className="py-2 px-3 font-medium text-[var(--foreground)]">{item.partName || `Part #${item.sparePartId}`}</td>
-                        <td className="py-2 px-3 text-right text-[var(--foreground)]/80">{item.quantity}</td>
-                        <td className="py-2 px-3 text-right text-[var(--foreground)]/80">Rp {parseFloat(item.unitPrice || '0').toLocaleString('id-ID')}</td>
-                        <td className="py-2 px-3 text-right text-[var(--foreground)]/80">{item.receivedQty || 0}</td>
-                        <td className="py-2 px-3 text-right font-semibold text-[var(--foreground)]">Rp {subtotal.toLocaleString('id-ID')}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="flex flex-wrap gap-2 pt-4 border-t border-border">
+            <DialogFooter>
               {primaryAction && (
-                <button
+                <Button
                   onClick={primaryAction.handler}
                   disabled={statusLoading}
-                  className="px-5 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--primary-foreground)] text-sm font-bold rounded-xl transition-all disabled:opacity-50 motion-safe:active:scale-95"
                 >
+                  {statusLoading && (
+                    <Loader2 className="animate-spin" size={14} />
+                  )}
                   {primaryAction.label}
-                </button>
+                </Button>
               )}
               {canReceive && (
-                <button
+                <Button
+                  variant="secondary"
                   onClick={() => setShowReceiving(true)}
                   disabled={statusLoading}
-                  className="px-5 py-2.5 bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-[var(--accent-foreground)] text-sm font-bold rounded-xl transition-all disabled:opacity-50 motion-safe:active:scale-95"
                 >
                   Terima Barang
-                </button>
+                </Button>
               )}
               {canCancel && (
-                <button
+                <Button
+                  variant="destructive"
                   onClick={() => setShowCancelConfirm(true)}
                   disabled={statusLoading}
-                  className="px-5 py-2.5 bg-[var(--destructive)]/10 hover:bg-[var(--destructive)]/20 text-[var(--destructive)] text-sm font-bold rounded-xl transition-all disabled:opacity-50 motion-safe:active:scale-95"
                 >
                   Batalkan
-                </button>
+                </Button>
               )}
-            </div>
+            </DialogFooter>
           </div>
-        </div>
-      </div>
+        </DialogContent>
+      </Dialog>
 
       {showReceiving && po.items && (
         <POReceivingModal
           poId={po.id}
           items={po.items}
           onClose={() => setShowReceiving(false)}
-          onSuccess={() => { loadPO(); onRefresh(); }}
+          onSuccess={() => {
+            loadPO();
+            onRefresh();
+          }}
         />
       )}
 
