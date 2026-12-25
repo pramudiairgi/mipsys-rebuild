@@ -6,18 +6,17 @@ import {
   ShoppingBag,
   Plus,
   Search,
-  Clock,
-  CheckCircle2,
   Pencil,
   RefreshCcw,
   Eye,
 } from 'lucide-react';
 import { useAuth } from '@/src/lib/auth-context';
+import { cn } from '@/src/lib/utils';
+import { formatIDR } from '@/src/lib/invoice-calc';
 import { Button } from '@/src/components/ui/button';
 import { Input } from '@/src/components/ui/input';
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
@@ -29,18 +28,13 @@ import { DataTable } from '@/src/components/ui/data-table';
 import type { Column } from '@/src/components/ui/data-table';
 import { PODetailModal } from '@/src/features/part-order/components/PODetailModal';
 import { usePurchaseOrders } from '@/src/features/part-order/hooks/usePurchaseOrder';
-import { PO_STATUS_LABEL } from '@/src/features/part-order/types';
+import {
+  PO_STATUS_BADGE,
+  PO_STATUS_LABEL,
+} from '@/src/features/part-order/types';
 import type { PurchaseOrder, PoStatus } from '@/src/features/part-order/types';
 import { POStatusBadge } from '@/src/features/part-order/components/POStatusBadge';
-import { Badge } from '@/src/components/ui/badge';
-import { Progress } from '@/src/components/ui/progress';
-
-const PENDING_STATUSES: PoStatus[] = [
-  'DRAFT',
-  'REQUESTED',
-  'APPROVED',
-  'ORDERED',
-];
+import { summarizePurchaseOrders } from '@/src/features/part-order/utils/po-summary';
 
 export default function PartOrderPage() {
   const { user } = useAuth();
@@ -67,14 +61,7 @@ export default function PartOrderPage() {
     return result;
   }, [orders, searchTerm, statusFilter]);
 
-  const stats = useMemo(
-    () => ({
-      total: orders.length,
-      pending: orders.filter((o) => PENDING_STATUSES.includes(o.status)).length,
-      completed: orders.filter((o) => o.status === 'RECEIVED').length,
-    }),
-    [orders],
-  );
+  const summary = useMemo(() => summarizePurchaseOrders(orders), [orders]);
 
   const statusFilters = [
     { value: 'ALL' as const, label: 'Semua' },
@@ -84,34 +71,29 @@ export default function PartOrderPage() {
     })),
   ];
 
-  const pendingPct =
-    stats.total > 0 ? Math.round((stats.pending / stats.total) * 100) : 0;
-  const completedPct =
-    stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0;
+  const pctOfTotal = (count: number) =>
+    summary.total > 0 ? Math.round((count / summary.total) * 100) : 0;
 
-  const cards = [
+  const kpis = [
     {
-      title: 'Total Order',
-      value: stats.total,
-      description: 'Semua pesanan',
-      icon: ShoppingBag,
-      footer: 'Semua status',
+      label: 'Total Order',
+      value: summary.total,
+      detail: formatIDR(summary.totalValue),
     },
     {
-      title: 'Pending',
-      value: stats.pending,
-      description: 'Menunggu proses',
-      icon: Clock,
-      footer: `${pendingPct}% dari total order`,
-      progress: pendingPct,
+      label: 'Dalam Proses',
+      value: summary.inProgress,
+      detail: `${pctOfTotal(summary.inProgress)}% • ${formatIDR(summary.inProgressValue)}`,
     },
     {
-      title: 'Selesai',
-      value: stats.completed,
-      description: 'Barang diterima',
-      icon: CheckCircle2,
-      footer: `${completedPct}% dari total order`,
-      progress: completedPct,
+      label: 'Diterima',
+      value: summary.received,
+      detail: `${pctOfTotal(summary.received)}% • ${formatIDR(summary.receivedValue)}`,
+    },
+    {
+      label: 'Dibatalkan',
+      value: summary.cancelled,
+      detail: `${pctOfTotal(summary.cancelled)}% • ${formatIDR(summary.cancelledValue)}`,
     },
   ];
 
@@ -138,11 +120,11 @@ export default function PartOrderPage() {
         <span className="text-sm text-[var(--muted-foreground)] font-medium max-w-[200px] truncate block">
           {order.items
             ? order.items
-                .map(
-                  (i) =>
-                    `${i.partName || `#${i.sparePartId}`} (x${i.quantity})`,
-                )
-                .join(', ')
+              .map(
+                (i) =>
+                  `${i.partName || `#${i.sparePartId}`} (x${i.quantity})`,
+              )
+              .join(', ')
             : '-'}
         </span>
       ),
@@ -153,8 +135,8 @@ export default function PartOrderPage() {
         <span className="text-sm text-[var(--muted-foreground)] font-medium max-w-[150px] truncate block">
           {order.items
             ? [
-                ...new Set(order.items.map((i) => i.modelName).filter(Boolean)),
-              ].join(', ') || '-'
+              ...new Set(order.items.map((i) => i.modelName).filter(Boolean)),
+            ].join(', ') || '-'
             : '-'}
         </span>
       ),
@@ -218,7 +200,7 @@ export default function PartOrderPage() {
           <Button
             onClick={refetch}
             variant="outline"
-            className="h-12 w-12 p-0 rounded-2xl"
+            className="h-12 w-12 p-0 rounded-xl"
             aria-label="Muat ulang data"
           >
             <RefreshCcw
@@ -229,69 +211,122 @@ export default function PartOrderPage() {
           </Button>
           {isAdmin && (
             <Link href="/part-order/new">
-              <Button className="bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--primary-foreground)] font-black px-6 py-6 rounded-2xl shadow-xl transition-all flex gap-2 uppercase text-xs tracking-widest border-none">
+              <Button className="bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--primary-foreground)] font-black px-6 py-6 rounded-xl shadow-xl transition-all flex gap-2 uppercase text-xs tracking-widest border-none">
                 <Plus size={18} strokeWidth={3} /> Buat Order Baru
               </Button>
             </Link>
           )}
         </div>
       </PageHeader>
+      <div className="grid gap-3 ">
+        {/* Card status */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Ringkasan Part Order</CardTitle>
+            <CardDescription>Status pengadaan suku cadang</CardDescription>
+          </CardHeader>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {cards.map(
-          ({ title, value, description, icon: Icon, footer, progress }) => (
-            <Card key={title}>
-              <CardHeader>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
-                <CardAction>
-                  <Badge variant="outline">
-                    <Icon size={14} aria-hidden="true" />
-                  </Badge>
-                </CardAction>
-              </CardHeader>
-              <CardContent>
-                <p className="font-heading text-3xl font-semibold tabular-nums">
-                  {value}
+          <CardContent className="space-y-5">
+            <div className="grid grid-cols-2 gap-3">
+              {kpis.map((kpi) => (
+                <div
+                  key={kpi.label}
+                  className="space-y-1 rounded-xl bg-muted/40 p-3"
+                >
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    {kpi.label}
+                  </p>
+                  <p className="font-heading text-2xl font-semibold tabular-nums">
+                    {kpi.value.toLocaleString('id-ID')}
+                  </p>
+                  <p className="text-[11px] tabular-nums text-muted-foreground">
+                    {kpi.detail}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
+                <span className="font-medium text-[var(--foreground)]">
+                  Progres Penerimaan Barang
+                </span>
+                <span className="tabular-nums text-muted-foreground">
+                  {summary.receivedUnits.toLocaleString('id-ID')}/
+                  {summary.orderedUnits.toLocaleString('id-ID')} unit (
+                  {summary.receivedUnitPct}%)
+                </span>
+              </div>
+              <div
+                className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+                role="progressbar"
+                aria-label="Progres penerimaan barang"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={summary.receivedUnitPct}
+              >
+                <div
+                  className="h-full rounded-full bg-[var(--accent)] transition-all"
+                  style={{ width: `${summary.receivedUnitPct}%` }}
+                />
+              </div>
+              <div className="relative w-full">
+                <Search
+                  className="absolute left-4 top-6 -translate-y-1/2 text-[var(--muted-foreground)]"
+                  size={18}
+                  aria-hidden="true"
+                />
+                <Input
+                  placeholder="Cari nama item..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-12 h-12 border-none bg-[var(--muted)]/50 rounded-xl font-bold focus-visible:ring-1 focus-visible:ring-primary text-[var(--foreground)]"
+                />
+              </div>
+              <div className="space-y-2">
+                <p className="micro-label text-muted-foreground">
+                  Rincian Status
                 </p>
-                {typeof progress === 'number' && (
-                  <Progress value={progress} className="mt-3" />
-                )}
-              </CardContent>
-              <CardFooter>
-                <Badge variant="secondary">{footer}</Badge>
-              </CardFooter>
-            </Card>
-          ),
-        )}
-      </div>
-      <div className="flex flex-col md:flex-row gap-4 bg-[var(--card)] p-3 rounded-[2rem] border border-border/15 shadow-sm">
-        <div className="relative flex-1">
-          <Search
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
-            size={18}
-            aria-hidden="true"
-          />
-          <Input
-            placeholder="Cari nama item..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-12 h-12 border-none bg-[var(--muted)]/50 rounded-2xl font-bold focus-visible:ring-1 focus-visible:ring-primary text-[var(--foreground)]"
-          />
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          {statusFilters.map(({ value, label }) => (
-            <Button
-              key={value}
-              variant={statusFilter === value ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setStatusFilter(value)}
-              className="rounded-2xl text-xs font-black tracking-wider"
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(Object.entries(PO_STATUS_LABEL) as [PoStatus, string][]).map(
+                    ([status, label]) => {
+                      const count = summary.statusCounts[status];
+                      const isActive = statusFilter === status;
+                      return (
+                        <button
+                          key={status}
+                          type="button"
+                          disabled={count === 0 && !isActive}
+                          aria-pressed={isActive}
+                          onClick={() =>
+                            setStatusFilter(isActive ? 'ALL' : status)
+                          }
+                          className={cn(
+                            'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold transition-all',
+                            PO_STATUS_BADGE[status],
+                            isActive
+                              ? 'ring-2 ring-[var(--primary)] ring-offset-1 ring-offset-[var(--card)]'
+                              : 'hover:brightness-110',
+                            count === 0 && !isActive && 'opacity-35',
+                          )}
+                        >
+                          {label}
+                          <span className="rounded-full bg-black/20 px-1.5 py-px text-[10px] leading-none tabular-nums">
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    },
+                  )}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+          <CardFooter className="text-[11px] text-muted-foreground">
+            Nilai tidak termasuk {summary.cancelled.toLocaleString('id-ID')} PO
+            dibatalkan.
+          </CardFooter>
+        </Card>
       </div>
 
       <DataTable

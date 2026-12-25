@@ -47,26 +47,26 @@ export function Sidebar({
     },
     ...(isAdmin
       ? [
-          {
-            title: 'Finance & Billing',
-            icon: <Wallet size={20} />,
-            link: '/finance',
-          },
-          {
-            title: 'Master Database',
-            icon: <Users size={20} />,
-            link: '/master-data',
-          },
-        ]
+        {
+          title: 'Finance & Billing',
+          icon: <Wallet size={20} />,
+          link: '/finance',
+        },
+        {
+          title: 'Master Database',
+          icon: <Users size={20} />,
+          link: '/master-data',
+        },
+      ]
       : []),
     ...(isSuperAdmin
       ? [
-          {
-            title: 'Laporan',
-            icon: <ChartBar size={20} />,
-            link: '/reports',
-          },
-        ]
+        {
+          title: 'Laporan',
+          icon: <ChartBar size={20} />,
+          link: '/reports',
+        },
+      ]
       : []),
   ];
 
@@ -89,7 +89,7 @@ export function Sidebar({
       >
         <div className="p-5 flex items-center justify-between border-b border-white/5">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-sidebar-active rounded-lg flex items-center justify-center shadow-lg">
+            <div className="w-9 h-9 bg-sidebar-active rounded-xl flex items-center justify-center shadow-lg">
               <Printer size={18} strokeWidth={3} className="text-sidebar-bg" />
             </div>
             <div>
@@ -121,11 +121,10 @@ export function Sidebar({
                 key={item.title}
                 href={item.link}
                 onClick={onClose}
-                className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all group ${
-                  isActive
+                className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all group ${isActive
                     ? 'bg-sidebar-active/15 text-sidebar-active shadow-md'
                     : 'text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-foreground'
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-3">
                   <span

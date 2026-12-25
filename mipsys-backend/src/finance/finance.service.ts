@@ -5,7 +5,7 @@ import {
   BadRequestException,
   Logger,
 } from '@nestjs/common';
-import { eq, and, desc, sql, like, or, SQL } from 'drizzle-orm';
+import { eq, and, desc, sql, ilike, or, SQL } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
 import {
@@ -63,9 +63,9 @@ export class FinanceService {
     if (search) {
       const pattern = likePattern(search);
       const searchCondition = or(
-        like(invoices.invoiceNumber, pattern),
-        like(invoices.clientName, pattern),
-        like(invoices.ticketNumber, pattern)
+        ilike(invoices.invoiceNumber, pattern),
+        ilike(invoices.clientName, pattern),
+        ilike(invoices.ticketNumber, pattern)
       );
       if (searchCondition) conditions.push(searchCondition);
     }

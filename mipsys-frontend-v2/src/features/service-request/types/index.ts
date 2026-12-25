@@ -1,7 +1,16 @@
 export type ServiceStatus =
-  'PENDING' | 'PROSES' | 'SELESAI' | 'BATAL' | 'AWAITING_PARTS';
-export type CustomerType = 'PERSONAL' | 'CORPORATE' | 'CONTRACT';
+  | 'WAITING_CHECK'
+  | 'CHECK'
+  | 'WAITING_APPROVE'
+  | 'AWAITING_PARTS'
+  | 'SERVICE'
+  | 'DONE'
+  | 'CANCEL'
+  | 'CLOSED';
+
 export type ServiceType = 'WARRANTY' | 'NON_WARRANTY';
+export type CustomerType = 'PERSONAL' | 'CORPORATE' | 'CONTRACT';
+export type SrSlaLevel = 'warning' | 'critical' | null;
 
 export interface ServiceRequest {
   id: string;
@@ -31,3 +40,61 @@ export interface ServiceRequest {
 export type UpdateSRPayload = Partial<
   Omit<ServiceRequest, 'id' | 'ticketNumber' | 'createdAt'>
 >;
+
+export interface SrListItem {
+  id: number;
+  ticketNumber: string;
+  statusService: ServiceStatus;
+  statusSystem?: string | null;
+  incomingDate: string;
+  customerName: string | null;
+  customerPhone?: string | null;
+  modelName: string | null;
+  serialNumber: string | null;
+  serviceType: ServiceType;
+  ageDays: number | null;
+  statusAgeDays: number | null;
+  slaLevel: SrSlaLevel;
+}
+
+export interface SrListResponse {
+  data: SrListItem[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface SrStats {
+  total: number;
+  pending: number;
+  inService: number;
+  awaitingParts: number;
+  ready: number;
+  closed: number;
+  cancelled: number;
+  attention: number;
+  critical: number;
+  byStatus: Record<ServiceStatus, number>;
+  sla: { warnDays: number; criticalDays: number };
+}
+
+export interface SrActivity {
+  id: number;
+  action: string;
+  description: string | null;
+  createdAt: string | null;
+  performedBy?: number | null;
+  staffName: string | null;
+  staffRole: string | null;
+}
+
+export interface SrListParams {
+  search?: string;
+  page?: number;
+  limit?: number;
+  status?: string;
+  serviceType?: string;
+  startDate?: string;
+  endDate?: string;
+  attention?: boolean;
+}

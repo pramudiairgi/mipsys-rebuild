@@ -61,7 +61,7 @@ export const PartItemRow = React.memo(function PartItemRow({
   };
 
   return (
-    <div className="bg-[var(--card)] border border-border/50 rounded-[2.5rem] p-8 mb-6 transition-all hover:border-primary/30 shadow-sm">
+    <div className="bg-[var(--card)] border border-border/50 rounded-xl p-8 mb-6 transition-all hover:border-primary/30 shadow-sm">
       <div className="grid grid-cols-12 gap-6 items-start">
         <div className="col-span-6 relative" ref={dropdownRef}>
           <Label className="text-xs font-extrabold text-[var(--foreground)]/80 uppercase mb-3 block">
@@ -69,11 +69,11 @@ export const PartItemRow = React.memo(function PartItemRow({
           </Label>
           <Input
             {...register(`parts.${index}.partName`)}
-            className="h-14 bg-[var(--muted)]/30 rounded-2xl px-6 font-bold text-[var(--foreground)] border-none shadow-inner"
+            className="h-14 bg-[var(--muted)]/30 rounded-xl px-6 font-bold text-[var(--foreground)] border-none shadow-inner"
             placeholder="Ketik nama part..."
           />
           {isOpen && results.length > 0 && (
-            <ul className="absolute z-[100] w-full mt-2 bg-[var(--card)] rounded-3xl shadow-2xl border border-border/50 overflow-hidden py-2 animate-in slide-in-from-top-2">
+            <ul className="absolute z-[100] w-full mt-2 bg-[var(--card)] rounded-xl shadow-2xl border border-border/50 overflow-hidden py-2 animate-in slide-in-from-top-2">
               {results.map((part) => (
                 <li
                   key={part.id}
@@ -106,11 +106,10 @@ export const PartItemRow = React.memo(function PartItemRow({
           <Input
             type="number"
             {...register(`parts.${index}.quantity`, { valueAsNumber: true })}
-            className={`h-14 rounded-2xl text-center font-black text-lg transition-all ${
-              isStockInsufficient
+            className={`h-14 rounded-xl text-center font-black text-lg transition-all ${isStockInsufficient
                 ? 'bg-[var(--destructive)]/10 text-[var(--destructive)] ring-2 ring-destructive'
                 : 'bg-[var(--muted)]/30'
-            }`}
+              }`}
           />
         </div>
 
@@ -120,7 +119,7 @@ export const PartItemRow = React.memo(function PartItemRow({
           </Label>
           <Input
             {...register(`parts.${index}.unitPrice`)}
-            className="h-14 bg-[var(--muted)]/30 rounded-2xl px-6 font-black text-[var(--primary)] text-lg border-none"
+            className="h-14 bg-[var(--muted)]/30 rounded-xl px-6 font-black text-[var(--primary)] text-lg border-none"
           />
         </div>
 
@@ -138,7 +137,7 @@ export const PartItemRow = React.memo(function PartItemRow({
       </div>
 
       {showNewPartForm && (
-        <div className="mt-6 grid grid-cols-2 gap-4 p-6 bg-amber-500/10 rounded-3xl border-2 border-dashed border-amber-500/30 animate-in zoom-in-95">
+        <div className="mt-6 grid grid-cols-2 gap-4 p-6 bg-amber-500/10 rounded-xl border-2 border-dashed border-amber-500/30 animate-in zoom-in-95">
           <div className="col-span-2 flex items-center gap-2">
             <PackagePlus
               size={18}

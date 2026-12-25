@@ -131,7 +131,7 @@ export function useSrActions(
           <div className="flex items-center gap-2">
             <span>Invoice berhasil dibuat: </span>
             <Link
-              href={`/finance?search=${res.invoice.invoiceNumber}`}
+              href={`/finance?search=${encodeURIComponent(res.invoice.invoiceNumber)}`}
               className="underline font-bold"
             >
               {res.invoice.invoiceNumber}
@@ -139,6 +139,26 @@ export function useSrActions(
           </div>,
           { duration: 5000 },
         );
+      } else if (res.existingInvoice) {
+        dispatch({ type: 'SET_HAS_INVOICE', payload: true });
+        const existing = res.existingInvoice;
+        toast.success(
+          <div className="flex items-center gap-2">
+            <span>
+              Invoice tiket ini sudah ada
+              {existing.status ? ` (${existing.status})` : ''}:
+            </span>
+            <Link
+              href={`/finance?search=${encodeURIComponent(existing.invoiceNumber)}`}
+              className="underline font-bold"
+            >
+              {existing.invoiceNumber}
+            </Link>
+          </div>,
+          { duration: 6000 },
+        );
+      } else if (res.invoiceWarning) {
+        toast.error(res.invoiceWarning, { duration: 8000 });
       }
       await refetch();
     } catch (error) {
@@ -159,7 +179,7 @@ export function useSrActions(
         <div className="flex items-center gap-2">
           <span>Invoice berhasil dibuat: </span>
           <Link
-            href={`/finance?search=${result.invoiceNumber}`}
+            href={`/finance?search=${encodeURIComponent(result.invoiceNumber)}`}
             className="underline font-bold"
           >
             {result.invoiceNumber}

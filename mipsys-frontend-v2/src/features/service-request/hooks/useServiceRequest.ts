@@ -22,11 +22,15 @@ export interface ServiceRequestDetail {
   partFee: string;
   hasInvoice?: boolean;
   hasInvoicePaid?: boolean;
+  ageDays?: number | null;
+  statusAgeDays?: number | null;
+  slaLevel?: 'warning' | 'critical' | null;
 }
 
 export const useServiceRequest = (ticketNumber: string) => {
   const [data, setData] = useState<ServiceRequestDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const fetchDetail = useCallback(async () => {
     if (!ticketNumber) return;
@@ -54,8 +58,12 @@ export const useServiceRequest = (ticketNumber: string) => {
         partFee: res.partFee || '0',
         hasInvoice: res.hasInvoice ?? false,
         hasInvoicePaid: res.hasInvoicePaid ?? false,
+        ageDays: res.ageDays ?? null,
+        statusAgeDays: res.statusAgeDays ?? null,
+        slaLevel: res.slaLevel ?? null,
       });
-    } catch (error) {
+      setRefreshKey((key) => key + 1);
+    } catch {
       toast.error('Gagal sinkronisasi data unit');
     } finally {
       setIsLoading(false);
@@ -63,8 +71,11 @@ export const useServiceRequest = (ticketNumber: string) => {
   }, [ticketNumber]);
 
   useEffect(() => {
-    fetchDetail();
+    const timer = setTimeout(() => {
+      void fetchDetail();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [fetchDetail]);
 
-  return { data, setData, isLoading, refetch: fetchDetail };
+  return { data, setData, isLoading, refetch: fetchDetail, refreshKey };
 };

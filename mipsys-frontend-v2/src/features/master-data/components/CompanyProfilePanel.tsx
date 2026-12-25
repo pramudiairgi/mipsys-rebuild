@@ -136,7 +136,7 @@ export function CompanyProfilePanel({
   const disabled = !canEdit;
 
   return (
-    <div className="glass-panel rounded-[2rem] p-6 md:p-8 space-y-6 border border-border/20">
+    <div className="glass-panel rounded-xl p-6 md:p-8 space-y-6 border border-border/20">
       <div className="space-y-1">
         <h3 className="text-sm font-black uppercase tracking-widest text-[var(--foreground)] flex items-center gap-2">
           <Building2 size={16} aria-hidden="true" /> Identitas Perusahaan
@@ -256,9 +256,8 @@ export function CompanyProfilePanel({
               </div>
               <div className="space-y-2">
                 <label
-                  className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--primary)]/40 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-[var(--primary)] transition-colors hover:bg-[var(--primary)]/10 ${
-                    disabled ? 'pointer-events-none opacity-40' : ''
-                  }`}
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--primary)]/40 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-[var(--primary)] transition-colors hover:bg-[var(--primary)]/10 ${disabled ? 'pointer-events-none opacity-40' : ''
+                    }`}
                 >
                   {logoBusy ? (
                     <Loader2

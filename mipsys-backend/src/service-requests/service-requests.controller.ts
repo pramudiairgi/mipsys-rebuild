@@ -28,19 +28,38 @@ import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 export class ServiceRequestsController {
   constructor(private readonly serviceRequestService: ServiceRequestService) {}
 
+  private parseNumber(value: string | undefined, fallback: number): number {
+    if (value === undefined) return fallback;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? Math.trunc(parsed) : fallback;
+  }
+
+  private parseBoolean(value: string | undefined): boolean | undefined {
+    if (value === undefined) return undefined;
+    return value === 'true' || value === '1';
+  }
+
   @Get('dashboard')
   @Roles('ADMIN', 'TECHNICIAN')
   async findAll(
     @Query('search') search?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
-    @Query('status') status?: string
+    @Query('status') status?: string,
+    @Query('serviceType') serviceType?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('attention') attention?: string
   ) {
     return await this.serviceRequestService.findAll({
       search,
-      page: page ? parseInt(page, 10) : 1,
-      limit: limit ? parseInt(limit, 10) : 10,
+      page: this.parseNumber(page, 1),
+      limit: this.parseNumber(limit, 10),
       status,
+      serviceType,
+      startDate,
+      endDate,
+      attention: this.parseBoolean(attention),
     });
   }
 
@@ -49,12 +68,24 @@ export class ServiceRequestsController {
   async exportXlsx(
     @Query('search') search?: string,
     @Query('status') status?: string,
-    @Res() res?: Response,
+    @Query('serviceType') serviceType?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('attention') attention?: string,
+    @Res() res?: Response
   ) {
-    const buffer = await this.serviceRequestService.exportXlsx({ search, status });
+    const buffer = await this.serviceRequestService.exportXlsx({
+      search,
+      status,
+      serviceType,
+      startDate,
+      endDate,
+      attention: this.parseBoolean(attention),
+    });
     const date = new Date().toISOString().slice(0, 10);
     res!.set({
-      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'Content-Disposition': `attachment; filename="summary-report-${date}.xlsx"`,
     });
     res!.end(buffer);
@@ -64,6 +95,18 @@ export class ServiceRequestsController {
   @Roles('ADMIN', 'TECHNICIAN')
   async getActivities() {
     return await this.serviceRequestService.getActivities();
+  }
+
+  @Get(':ticketNumber/activities')
+  @Roles('ADMIN', 'TECHNICIAN')
+  async getTicketActivities(
+    @Param('ticketNumber') ticketNumber: string,
+    @Query('limit') limit?: string
+  ) {
+    return await this.serviceRequestService.getTicketActivities(
+      ticketNumber,
+      limit !== undefined ? this.parseNumber(limit, 50) : undefined
+    );
   }
 
   @Get('stats')

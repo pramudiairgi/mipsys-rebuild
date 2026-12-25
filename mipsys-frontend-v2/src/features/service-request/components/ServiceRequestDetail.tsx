@@ -36,26 +36,13 @@ import { ClientProfile } from './ClientProfile';
 import { ProblemDescription } from './ProblemDescription';
 import { RepairTimeline } from './RepairTimeline';
 import { PartsUsedList } from './PartsUsedList';
+import { SrActivityLog } from './SrActivityLog';
+import { SrStatusBadge } from './SrStatusBadge';
 import { useOrderParts } from '../hooks/useOrderParts';
 import { SubstitutePartPanel } from './SubstitutePartPanel';
 import { extractApiError, isQuoteStaleError } from '@/src/lib/api-error';
-
-const statusToBadge: Record<
-  string,
-  {
-    label: string;
-    variant: 'default' | 'secondary' | 'outline' | 'destructive';
-  }
-> = {
-  WAITING_CHECK: { label: 'Pending', variant: 'secondary' },
-  CHECK: { label: 'Check', variant: 'secondary' },
-  WAITING_APPROVE: { label: 'Menunggu Approve', variant: 'outline' },
-  SERVICE: { label: 'In Service', variant: 'default' },
-  AWAITING_PARTS: { label: 'Menunggu Part', variant: 'outline' },
-  DONE: { label: 'Ready', variant: 'default' },
-  CANCEL: { label: 'Cancelled', variant: 'destructive' },
-  CLOSED: { label: 'Closed', variant: 'secondary' },
-};
+import { cn } from '@/src/lib/utils';
+import { formatAgeDays, getSlaBadgeClass } from '../utils/sr-status';
 
 type DetailState = {
   isEditing: boolean;
@@ -78,9 +65,9 @@ type DetailState = {
 
 type DetailAction =
   | {
-      type: 'TOGGLE_EDIT';
-      payload: { editing: boolean; original?: ServiceRequestDetail | null };
-    }
+    type: 'TOGGLE_EDIT';
+    payload: { editing: boolean; original?: ServiceRequestDetail | null };
+  }
   | { type: 'SET_HAS_INVOICE'; payload: boolean }
   | { type: 'SET_ORIGINAL'; payload: ServiceRequestDetail | null }
   | { type: 'showDiagnosis'; payload: boolean }
@@ -136,7 +123,8 @@ const INITIAL_STATE: DetailState = {
 const ServiceRequestDetail = () => {
   const params = useParams();
   const ticketNumber = params.id as string;
-  const { data, setData, isLoading, refetch } = useServiceRequest(ticketNumber);
+  const { data, setData, isLoading, refetch, refreshKey } =
+    useServiceRequest(ticketNumber);
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
   const isTechnician =
@@ -205,12 +193,10 @@ const ServiceRequestDetail = () => {
       toast.success('Perubahan berhasil disimpan');
       dispatch({ type: 'TOGGLE_EDIT', payload: { editing: false } });
       refetch();
-    } catch (error: any) {
-      const respMsg = error?.response?.data?.message;
-      const message = Array.isArray(respMsg)
-        ? respMsg.join(', ')
-        : respMsg || error?.message || 'Gagal menyimpan perubahan';
-      toast.error(message);
+    } catch (error) {
+      toast.error(
+        extractApiError(error, 'Gagal menyimpan perubahan'),
+      );
       if (state.originalData) setData(state.originalData);
     } finally {
       dispatch({ type: 'isSaving', payload: false });
@@ -329,13 +315,31 @@ const ServiceRequestDetail = () => {
           <div className="flex items-center gap-2">
             <span>Invoice berhasil dibuat: </span>
             <Link
-              href={`/finance?search=${res.invoice.invoiceNumber}`}
+              href={`/finance?search=${encodeURIComponent(res.invoice.invoiceNumber)}`}
               className="underline font-bold"
             >
               {res.invoice.invoiceNumber}
             </Link>
           </div>,
           { duration: 5000 },
+        );
+      } else if (res.existingInvoice) {
+        dispatch({ type: 'SET_HAS_INVOICE', payload: true });
+        const existing = res.existingInvoice;
+        toast.success(
+          <div className="flex items-center gap-2">
+            <span>
+              Invoice tiket ini sudah ada
+              {existing.status ? ` (${existing.status})` : ''}:
+            </span>
+            <Link
+              href={`/finance?search=${encodeURIComponent(existing.invoiceNumber)}`}
+              className="underline font-bold"
+            >
+              {existing.invoiceNumber}
+            </Link>
+          </div>,
+          { duration: 6000 },
         );
       } else if (res.invoiceWarning) {
         toast.error(res.invoiceWarning, { duration: 8000 });
@@ -359,7 +363,7 @@ const ServiceRequestDetail = () => {
         <div className="flex items-center gap-2">
           <span>Invoice berhasil dibuat: </span>
           <Link
-            href={`/finance?search=${result.invoiceNumber}`}
+            href={`/finance?search=${encodeURIComponent(result.invoiceNumber)}`}
             className="underline font-bold"
           >
             {result.invoiceNumber}
@@ -379,11 +383,6 @@ const ServiceRequestDetail = () => {
   }
 
   if (isLoading || !data) return <LoadingState />;
-
-  const badgeCfg = statusToBadge[data.statusService] || {
-    label: data.statusService,
-    variant: 'secondary' as const,
-  };
 
   return (
     <main className="min-h-screen planner-bg text-[var(--foreground)] font-sans selection:bg-[var(--primary)]/20">
@@ -409,6 +408,25 @@ const ServiceRequestDetail = () => {
               <span className="text-[10px] font-bold text-[var(--muted-foreground)] uppercase tracking-widest">
                 ENTRY: {new Date(data.incomingDate).toLocaleDateString('id-ID')}
               </span>
+              <Badge
+                variant="outline"
+                className={cn(
+                  'text-[10px] px-2.5 py-0.5 tabular-nums',
+                  getSlaBadgeClass(data.slaLevel ?? null),
+                )}
+                title="Umur tiket dan lama di status saat ini"
+              >
+                Umur {formatAgeDays(data.ageDays)}
+                {data.statusAgeDays !== null &&
+                  data.statusAgeDays !== undefined
+                  ? ` • ${data.statusAgeDays} hari ${data.slaLevel === 'critical'
+                    ? ' (Kritis)'
+                    : data.slaLevel === 'warning'
+                      ? ' (Perlu Perhatian)'
+                      : ''
+                  }`
+                  : ''}
+              </Badge>
             </div>
           </div>
 
@@ -506,12 +524,10 @@ const ServiceRequestDetail = () => {
                       <p className="text-[10px] font-bold text-[var(--muted-foreground)] uppercase tracking-widest mb-0.5">
                         Status
                       </p>
-                      <Badge
-                        variant={badgeCfg.variant}
-                        className="text-sm font-black uppercase tracking-tighter italic px-3 py-1 h-auto"
-                      >
-                        {badgeCfg.label}
-                      </Badge>
+                      <SrStatusBadge
+                        status={data.statusService}
+                        className="text-sm italic tracking-tighter px-3 py-1 h-auto"
+                      />
                     </div>
                   </div>
                 </CardContent>
@@ -521,33 +537,33 @@ const ServiceRequestDetail = () => {
                 <CardContent className="space-y-3 !p-0">
                   {(data.statusService === 'WAITING_CHECK' ||
                     data.statusService === 'CHECK') && (
-                    <>
-                      {isTechnician && (
-                        <Button
-                          className="w-full h-12 rounded-xl text-[10px] font-black tracking-widest bg-[var(--primary)]/15 text-[var(--primary)] hover:bg-[var(--primary)]/25"
-                          onClick={() =>
-                            dispatch({ type: 'showDiagnosis', payload: true })
-                          }
-                        >
-                          DIAGNOSA & UPDATE STATUS
-                        </Button>
-                      )}
-                      {isAdmin && (
-                        <Button
-                          variant="destructive"
-                          className="w-full h-12 rounded-xl text-[10px] font-black tracking-widest gap-2"
-                          onClick={() =>
-                            dispatch({
-                              type: 'showCancelConfirm',
-                              payload: true,
-                            })
-                          }
-                        >
-                          <Ban size={14} aria-hidden="true" /> BATALKAN
-                        </Button>
-                      )}
-                    </>
-                  )}
+                      <>
+                        {isTechnician && (
+                          <Button
+                            className="w-full h-12 rounded-xl text-[10px] font-black tracking-widest bg-[var(--primary)]/15 text-[var(--primary)] hover:bg-[var(--primary)]/25"
+                            onClick={() =>
+                              dispatch({ type: 'showDiagnosis', payload: true })
+                            }
+                          >
+                            DIAGNOSA & UPDATE STATUS
+                          </Button>
+                        )}
+                        {isAdmin && (
+                          <Button
+                            variant="destructive"
+                            className="w-full h-12 rounded-xl text-[10px] font-black tracking-widest gap-2"
+                            onClick={() =>
+                              dispatch({
+                                type: 'showCancelConfirm',
+                                payload: true,
+                              })
+                            }
+                          >
+                            <Ban size={14} aria-hidden="true" /> BATALKAN
+                          </Button>
+                        )}
+                      </>
+                    )}
 
                   {data.statusService === 'WAITING_APPROVE' && (
                     <>
@@ -746,8 +762,7 @@ const ServiceRequestDetail = () => {
                   )}
 
                   {isAdmin &&
-                    (data.statusService === 'DONE' ||
-                      data.statusService === 'READY') &&
+                    data.statusService === 'DONE' &&
                     !state.hasInvoice && (
                       <Button
                         className="w-full h-12 rounded-xl text-[10px] font-black tracking-widest gap-2 bg-[var(--primary)]/15 text-[var(--primary)] hover:bg-[var(--primary)]/25"
@@ -768,10 +783,11 @@ const ServiceRequestDetail = () => {
                     )}
 
                   {isAdmin &&
-                    (data.statusService === 'DONE' ||
-                      data.statusService === 'READY') &&
+                    data.statusService === 'DONE' &&
                     state.hasInvoice && (
-                      <Link href="/finance">
+                      <Link
+                        href={`/finance?search=${encodeURIComponent(ticketNumber)}`}
+                      >
                         <Button className="w-full h-12 rounded-xl text-[10px] font-black tracking-widest gap-2 bg-[var(--primary)]/15 text-[var(--primary)] hover:bg-[var(--primary)]/25">
                           <FileText size={14} aria-hidden="true" /> LIHAT
                           INVOICE
@@ -781,8 +797,7 @@ const ServiceRequestDetail = () => {
 
                   {isAdmin &&
                     (data.statusService === 'CANCEL' ||
-                      ((data.statusService === 'DONE' ||
-                        data.statusService === 'READY') &&
+                      (data.statusService === 'DONE' &&
                         (data.hasInvoicePaid ?? false))) && (
                       <Button
                         className="w-full h-12 rounded-xl text-[10px] font-black tracking-widest gap-2 bg-[var(--primary)]/15 text-[var(--primary)] hover:bg-[var(--primary)]/25"
@@ -875,6 +890,11 @@ const ServiceRequestDetail = () => {
                   </div>
                 </CardContent>
               </Card>
+
+              <SrActivityLog
+                ticketNumber={ticketNumber}
+                refreshKey={refreshKey}
+              />
 
               <div className="flex items-center gap-2 text-[var(--muted-foreground)] px-2">
                 <Activity size={12} aria-hidden="true" />

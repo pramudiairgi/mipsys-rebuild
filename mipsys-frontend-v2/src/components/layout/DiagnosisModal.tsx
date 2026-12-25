@@ -219,7 +219,7 @@ export function DiagnosisModal({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogPortal>
         <DialogOverlay />
-        <DialogPrimitive.Content className="fixed left-[50%] top-[50%] z-60 grid w-full max-w-xl translate-x-[-50%] translate-y-[-50%] gap-4 border border-border/20 bg-[var(--popover)] shadow-lg duration-200 sm:rounded-2xl p-0 overflow-hidden">
+        <DialogPrimitive.Content className="fixed left-[50%] top-[50%] z-60 grid w-full max-w-xl translate-x-[-50%] translate-y-[-50%] gap-4 border border-border/20 bg-[var(--popover)] shadow-lg duration-200 sm:rounded-xl p-0 overflow-hidden">
           <DialogDescription className="sr-only">
             Form diagnosis teknisi untuk service request
           </DialogDescription>
@@ -284,7 +284,7 @@ function ModalHeader({
     <div className="p-8 bg-[var(--primary)] text-[var(--primary-foreground)]">
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-4">
-          <div className="p-3 bg-[var(--card)]/20 rounded-2xl">
+          <div className="p-3 bg-[var(--card)]/20 rounded-xl">
             <ClipboardCheck size={24} aria-hidden="true" />
           </div>
           <div>

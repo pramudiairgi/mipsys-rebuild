@@ -95,7 +95,7 @@ export default function NewPartOrderPage({
     inventoryApi
       .getModels()
       .then(setCategories)
-      .catch(() => {});
+      .catch(() => { });
 
     if (isEditMode && editId) {
       poApi
@@ -104,7 +104,7 @@ export default function NewPartOrderPage({
           setSupplier(po.supplierName);
           setSupplierCustom(
             !!po.supplierName &&
-              po.supplierName.trim().toUpperCase() !== 'EPSON',
+            po.supplierName.trim().toUpperCase() !== 'EPSON',
           );
           setItems(
             po.items?.map((item, i) => ({
@@ -118,7 +118,7 @@ export default function NewPartOrderPage({
             })) || [],
           );
         })
-        .catch(() => {});
+        .catch(() => { });
     }
     return () => {
       Object.values(searchTimers.current).forEach(clearTimeout);
@@ -138,7 +138,7 @@ export default function NewPartOrderPage({
       return (
         normalizeName(it.partName) === normalizeName(candidate.partName) &&
         normalizeName(it.modelName || '') ===
-          normalizeName(candidate.modelName || '')
+        normalizeName(candidate.modelName || '')
       );
     });
 
@@ -184,14 +184,14 @@ export default function NewPartOrderPage({
       prev.map((it) =>
         it.id === rowId
           ? {
-              ...it,
-              sparePartId: part.id,
-              partName: part.partName,
-              modelName:
-                part.compatibleModels?.[0] || part.modelName || it.modelName,
-              price: Number(part.price ?? 0),
-              stock: part.stock,
-            }
+            ...it,
+            sparePartId: part.id,
+            partName: part.partName,
+            modelName:
+              part.compatibleModels?.[0] || part.modelName || it.modelName,
+            price: Number(part.price ?? 0),
+            stock: part.stock,
+          }
           : it,
       ),
     );
@@ -329,7 +329,7 @@ export default function NewPartOrderPage({
           <Button
             onClick={handleSubmit}
             disabled={isLoading}
-            className="bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--primary-foreground)] font-black px-10 py-6 rounded-2xl shadow-xl transition-all gap-2 uppercase text-xs tracking-widest border-none"
+            className="bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--primary-foreground)] font-black px-6 py-6 rounded-xl shadow-xl transition-all flex gap-2 uppercase text-xs tracking-widest border-none"
           >
             {isLoading ? (
               <SpinnerIcon
@@ -345,7 +345,7 @@ export default function NewPartOrderPage({
       </div>
 
       {errors.length > 0 && (
-        <div className="bg-[var(--destructive)]/10 border border-destructive/30 rounded-2xl p-5">
+        <div className="bg-[var(--destructive)]/10 border border-destructive/30 rounded-xl p-5">
           <ul className="list-disc list-inside flex flex-col gap-1">
             {errors.map((e, i) => (
               <li
@@ -359,9 +359,9 @@ export default function NewPartOrderPage({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div className="lg:col-span-1 flex flex-col gap-6">
-          <Card className="border border-border/15 rounded-[2.5rem] shadow-sm overflow-hidden bg-[var(--card)]">
+          <Card className="border border-border/15 rounded-xl shadow-sm overflow-hidden bg-[var(--card)]">
             <CardHeader className="bg-[var(--muted)]/50 border-b border-border/8 p-6">
               <CardTitle className="text-[10px] font-black uppercase tracking-widest text-[var(--muted-foreground)] flex items-center gap-2">
                 <StorefrontIcon size={14} aria-hidden="true" /> Detail Pengadaan
@@ -411,7 +411,7 @@ export default function NewPartOrderPage({
         </div>
 
         <div className="lg:col-span-2">
-          <Card className="border-none shadow-2xl rounded-[2.5rem] overflow-hidden bg-[var(--card)]">
+          <Card className="border-none shadow-2xl rounded-xl overflow-hidden bg-[var(--card)]">
             <CardHeader className="bg-[var(--muted)]/50 text-[var(--foreground)] p-6 border-b border-border/8">
               <div className="flex justify-between items-center">
                 <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-2">
@@ -452,7 +452,7 @@ export default function NewPartOrderPage({
                                   handlePartSearch(item.id, e.target.value)
                                 }
                                 placeholder="Ketik min. 2 huruf / pilih dari master..."
-                                className="h-11 border border-border/30 bg-[var(--muted)]/50 font-bold focus-visible:ring-2 focus-visible:ring-primary rounded-xl text-[var(--foreground)]"
+                                className="h-11 border border-border/30 bg-[var(--muted)]/50 font-bold focus-visible:ring-2 focus-visible:ring-primary rounded-sm text-[var(--foreground)]"
                               />
                               {item.sparePartId ? (
                                 <p className="mt-1 text-[10px] font-bold text-[var(--accent)]">
@@ -495,7 +495,7 @@ export default function NewPartOrderPage({
                                           {p.isUniversal
                                             ? ' • Universal'
                                             : (p.compatibleModels ?? [])
-                                                  .length > 0
+                                              .length > 0
                                               ? ` • ${(p.compatibleModels ?? []).join(', ')}`
                                               : ''}
                                         </span>
@@ -515,11 +515,11 @@ export default function NewPartOrderPage({
                             <p className="font-bold text-[var(--foreground)] pl-3">
                               {item.partName || '-'}
                               {item.sparePartId ? (
-                                <span className="ml-2 rounded bg-[var(--accent)]/15 px-1.5 py-0.5 text-[9px] font-black uppercase text-[var(--accent)]">
+                                <span className="ml-2 bg-[var(--accent)]/15 px-1.5 py-0.5 text-[9px] font-black uppercase text-[var(--accent)]">
                                   Master
                                 </span>
                               ) : (
-                                <span className="ml-2 rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-black uppercase text-amber-500">
+                                <span className="ml-2 bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-black uppercase text-amber-500">
                                   Baru
                                 </span>
                               )}
@@ -598,12 +598,12 @@ export default function NewPartOrderPage({
                           <div className="flex items-center justify-center gap-2">
                             <Button
                               onClick={() => toggleEdit(item.id)}
-                              variant={item.isEditing ? 'secondary' : 'ghost'}
+                              variant={item.isEditing ? 'default' : 'ghost'}
                               size="icon"
                               className={cn(
-                                'rounded-xl',
+                                'rounded-full',
                                 item.isEditing &&
-                                  'bg-[var(--accent)] text-[var(--accent-foreground)] hover:bg-[var(--accent)]/90',
+                                'bg-[var(--accent)] text-[var(--accent-foreground)] hover:bg-[var(--accent)]/90',
                               )}
                               title={
                                 item.isEditing ? 'Simpan Baris' : 'Edit Baris'
@@ -621,7 +621,7 @@ export default function NewPartOrderPage({
 
                             <Button
                               onClick={() => removeItem(item.id)}
-                              variant="ghost"
+                              variant="destructive"
                               size="icon"
                               className="rounded-xl text-[var(--muted-foreground)] hover:text-[var(--destructive-foreground)] hover:bg-[var(--destructive)]"
                               title="Hapus Baris"

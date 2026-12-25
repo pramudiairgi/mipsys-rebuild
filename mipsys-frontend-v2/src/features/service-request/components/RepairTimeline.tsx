@@ -151,6 +151,7 @@ function mapStatusToStep(status: string): number {
     SERVICE: 3,
     DONE: 4,
     CANCEL: 4,
+    CLOSED: 4,
   };
 
   return statusMap[status] ?? 0;

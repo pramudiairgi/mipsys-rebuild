@@ -1,8 +1,13 @@
-import { Injectable, Inject, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { desc, eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../../database/schema';
-import { serviceLogs, staff } from '../../database/schema';
+import { serviceLogs, serviceRequests, staff } from '../../database/schema';
 import { DrizzleTx } from '../../database/types';
 
 @Injectable()
@@ -53,6 +58,43 @@ export class ServiceRequestActivityService {
       this.logger.error('[GET_ACTIVITIES_ERROR]', error);
       return [];
     }
+  }
+
+  async getActivitiesByTicket(ticketNumber: string, limit = 50) {
+    const sr = await this.db.query.serviceRequests.findFirst({
+      where: eq(serviceRequests.ticketNumber, ticketNumber),
+      columns: { id: true },
+    });
+    if (!sr) {
+      throw new NotFoundException(`Tiket ${ticketNumber} tidak ditemukan.`);
+    }
+
+    const safeLimit = Math.min(Math.max(Math.floor(limit) || 50, 1), 200);
+    const logs = await this.db
+      .select({
+        id: serviceLogs.id,
+        action: serviceLogs.action,
+        description: serviceLogs.description,
+        createdAt: serviceLogs.createdAt,
+        performedBy: serviceLogs.performedBy,
+        staffName: staff.name,
+        staffRole: staff.role,
+      })
+      .from(serviceLogs)
+      .leftJoin(staff, eq(serviceLogs.performedBy, staff.id))
+      .where(eq(serviceLogs.serviceRequestId, sr.id))
+      .orderBy(desc(serviceLogs.createdAt), desc(serviceLogs.id))
+      .limit(safeLimit);
+
+    return logs.map((log) => ({
+      id: log.id,
+      action: log.action,
+      description: log.description,
+      createdAt: log.createdAt ? new Date(log.createdAt).toISOString() : null,
+      performedBy: log.performedBy,
+      staffName: log.staffName,
+      staffRole: log.staffRole,
+    }));
   }
 
   async addActivity(

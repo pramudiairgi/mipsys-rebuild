@@ -92,7 +92,7 @@ export function ApproveQuoteModal({
       financeApi
         .getPpnConfig()
         .then(setPpnConfig)
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [
     isOpen,
@@ -194,7 +194,7 @@ export function ApproveQuoteModal({
       <Dialog open={isOpen} onOpenChange={handleClose}>
         <DialogPortal>
           <DialogOverlay />
-          <DialogPrimitive.Content className="fixed left-[50%] top-[50%] z-60 grid w-full max-w-3xl translate-x-[-50%] translate-y-[-50%] gap-4 border border-border/20 bg-[var(--popover)] shadow-lg duration-200 sm:rounded-[2rem] p-0 overflow-hidden">
+          <DialogPrimitive.Content className="fixed left-[50%] top-[50%] z-60 grid w-full max-w-3xl translate-x-[-50%] translate-y-[-50%] gap-4 border border-border/20 bg-[var(--popover)] shadow-lg duration-200 sm:rounded-xl p-0 overflow-hidden">
             <DialogDescription className="sr-only">
               {step === 'form'
                 ? 'Form pembuatan penawaran biaya service'
@@ -494,7 +494,7 @@ function FormFooter({
         type="button"
         variant="outline"
         onClick={onClose}
-        className="flex-1 h-14 rounded-2xl text-xs font-black uppercase"
+        className="flex-1 h-14 rounded-xl text-xs font-black uppercase"
       >
         Batal
       </Button>
@@ -502,7 +502,7 @@ function FormFooter({
         type="button"
         onClick={onSave}
         disabled={isSubmitting}
-        className="flex-1 h-14 rounded-2xl text-xs font-black uppercase gap-2 bg-[var(--accent)] hover:bg-[var(--accent)]/90"
+        className="flex-1 h-14 rounded-xl text-xs font-black uppercase gap-2 bg-[var(--accent)] hover:bg-[var(--accent)]/90"
       >
         {isSubmitting ? (
           <Loader2
@@ -532,7 +532,7 @@ function PreviewHeader({
     <div className="p-8 bg-[var(--accent)] text-[var(--accent-foreground)] no-print">
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-4">
-          <div className="p-3 bg-background/20 rounded-2xl backdrop-blur-md">
+          <div className="p-3 bg-background/20 rounded-xl backdrop-blur-md">
             <FileText size={24} aria-hidden="true" />
           </div>
           <div>
@@ -569,14 +569,14 @@ function PreviewFooter({
         type="button"
         variant="outline"
         onClick={onClose}
-        className="flex-1 h-14 rounded-2xl text-xs font-black uppercase"
+        className="flex-1 h-14 rounded-xl text-xs font-black uppercase"
       >
         Tutup
       </Button>
       <Button
         type="button"
         onClick={onPrint}
-        className="flex-1 h-14 rounded-2xl text-xs font-black uppercase gap-2 bg-[var(--accent)] hover:bg-[var(--accent)]/90"
+        className="flex-1 h-14 rounded-xl text-xs font-black uppercase gap-2 bg-[var(--accent)] hover:bg-[var(--accent)]/90"
       >
         <Printer size={18} aria-hidden="true" />
         Cetak

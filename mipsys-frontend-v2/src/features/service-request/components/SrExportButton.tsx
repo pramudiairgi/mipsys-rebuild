@@ -3,27 +3,33 @@
 import { useState } from 'react';
 import { FileSpreadsheet, Loader2 } from 'lucide-react';
 import { Button } from '@/src/components/ui/button';
-import { srApi } from '../api/sr-api';
+import { srApi, type SrExportParams } from '../api/sr-api';
+import { useAuth } from '@/src/lib/auth-context';
 import { toast } from 'react-hot-toast';
 
 interface SrExportButtonProps {
-  search: string;
-  status: string;
+  params: SrExportParams;
 }
 
-export function SrExportButton({ search, status }: SrExportButtonProps) {
+export function SrExportButton({ params }: SrExportButtonProps) {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
   const [loading, setLoading] = useState(false);
+
+  if (!isAdmin) return null;
 
   async function handleExport() {
     try {
       setLoading(true);
-      const blob: Blob = await srApi.exportXlsx(search, status);
+      const blob: Blob = await srApi.exportXlsx(params);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       const date = new Date().toISOString().slice(0, 10);
       a.download = `summary-report-${date}.xlsx`;
+      document.body.appendChild(a);
       a.click();
+      a.remove();
       URL.revokeObjectURL(url);
       toast.success('Excel berhasil diunduh');
     } catch {

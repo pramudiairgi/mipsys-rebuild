@@ -55,7 +55,7 @@ function ModelCell({ modelName }: { modelName: string }) {
 function SerialCell({ serialNumber }: { serialNumber: string }) {
   return (
     <TableCell>
-      <code className="text-[10px] bg-[var(--primary)]/10 text-[var(--primary)] px-2.5 py-1 rounded-md border border-primary/30 font-bold shadow-sm">
+      <code className="text-[10px] bg-[var(--primary)]/10 text-[var(--primary)] px-2.5 py-1 rounded-xl border border-primary/30 font-bold shadow-sm">
         {serialNumber || '-'}
       </code>
     </TableCell>
@@ -78,7 +78,7 @@ function StatusCell({
   return (
     <TableCell className="text-center">
       <Badge
-        className={`${config.className} rounded-lg px-3 py-1 text-[10px] font-black uppercase tracking-wider shadow-none`}
+        className={`${config.className} rounded-xl px-3 py-1 text-[10px] font-black uppercase tracking-wider shadow-none`}
       >
         {config.label}
       </Badge>

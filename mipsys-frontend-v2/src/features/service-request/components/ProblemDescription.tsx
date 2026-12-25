@@ -44,7 +44,7 @@ function EditProblem({
   return (
     <div className="group">
       <Textarea
-        className="min-h-[150px] p-6 bg-[var(--card)] border border-border/20 rounded-3xl focus:border-primary font-medium text-[var(--foreground)] font-sans not-italic shadow-sm"
+        className="min-h-[150px] p-6 bg-[var(--card)] border border-border/20 rounded-lg focus:border-primary font-medium text-[var(--foreground)] font-sans not-italic shadow-sm"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -56,7 +56,6 @@ function DisplayProblem({ value }: { value: string }) {
   return (
     <div className="group">
       <div className="glass-panel p-10 relative overflow-hidden">
-        <div className="absolute top-0 left-0 w-1.5 h-full bg-[var(--primary)]/20"></div>
         <p className="text-xl font-medium leading-relaxed text-[var(--foreground)] font-sans not-italic">
           &quot;{value || 'No detailed problem reported.'}&quot;
         </p>

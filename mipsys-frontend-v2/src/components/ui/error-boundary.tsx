@@ -37,7 +37,7 @@ export class ErrorBoundary extends React.Component<
 
       return (
         <div className="flex flex-col items-center justify-center min-h-60 p-8 text-center">
-          <div className="w-16 h-16 bg-[var(--destructive)]/10 rounded-2xl flex items-center justify-center mb-4">
+          <div className="w-16 h-16 bg-[var(--destructive)]/10 rounded-xl flex items-center justify-center mb-4">
             <AlertTriangle size={32} className="text-[var(--destructive)]" />
           </div>
           <h3 className="font-black text-[var(--foreground)] text-lg mb-2">

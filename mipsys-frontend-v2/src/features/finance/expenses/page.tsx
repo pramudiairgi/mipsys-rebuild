@@ -68,7 +68,7 @@ export default function ExpensesPage() {
       </PageHeader>
 
       <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="border-none rounded-[2rem] shadow-sm">
+        <Card className="border-none rounded-xl shadow-sm">
           <CardContent className="p-6">
             <Wallet className="text-[var(--destructive)] mb-3" size={24} />
             <p className="text-[10px] font-black text-[var(--muted-foreground)] uppercase tracking-widest">
@@ -79,7 +79,7 @@ export default function ExpensesPage() {
             </h3>
           </CardContent>
         </Card>
-        <Card className="border-none rounded-[2rem] shadow-sm">
+        <Card className="border-none rounded-xl shadow-sm">
           <CardContent className="p-6">
             <p className="text-[10px] font-black text-[var(--muted-foreground)] uppercase tracking-widest">
               Jumlah Transaksi
@@ -89,7 +89,7 @@ export default function ExpensesPage() {
             </h3>
           </CardContent>
         </Card>
-        <Card className="border-none rounded-[2rem] shadow-sm">
+        <Card className="border-none rounded-xl shadow-sm">
           <CardContent className="p-6">
             <p className="text-[10px] font-black text-[var(--muted-foreground)] uppercase tracking-widest">
               Rata-rata
@@ -98,8 +98,8 @@ export default function ExpensesPage() {
               Rp{' '}
               {expenses.length > 0
                 ? Math.round(totalExpenses / expenses.length).toLocaleString(
-                    'id-ID',
-                  )
+                  'id-ID',
+                )
                 : 0}
             </h3>
           </CardContent>
@@ -148,11 +148,11 @@ export default function ExpensesPage() {
               initial={
                 editExpense
                   ? {
-                      description: editExpense.description,
-                      amount: editExpense.amount,
-                      expenseDate: editExpense.expenseDate,
-                      category: editExpense.category,
-                    }
+                    description: editExpense.description,
+                    amount: editExpense.amount,
+                    expenseDate: editExpense.expenseDate,
+                    category: editExpense.category,
+                  }
                   : undefined
               }
               editId={editExpense?.id}

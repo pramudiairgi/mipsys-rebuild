@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
   TrendingUp,
@@ -38,7 +38,14 @@ export default function FinancePage() {
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [search, setSearch] = useState(searchParams.get('search') || '');
+  const urlSearch = searchParams.get('search') || '';
+  const [search, setSearch] = useState(urlSearch);
+  const [lastUrlSearch, setLastUrlSearch] = useState(urlSearch);
+  // Sinkronkan input dengan URL saat navigasi dari halaman lain / back-forward.
+  if (urlSearch !== lastUrlSearch) {
+    setLastUrlSearch(urlSearch);
+    setSearch(urlSearch);
+  }
   const { data: invoices, isLoading, refetch } = useInvoices(search);
   const { stats, refetch: refetchStats } = useFinanceStats();
   const [selectedInvoice, setSelectedInvoice] = useState<
@@ -48,12 +55,29 @@ export default function FinancePage() {
   const [payInvoiceTotal, setPayInvoiceTotal] = useState(0);
   const [closingTicket, setClosingTicket] = useState<string | null>(null);
 
-  const filtered = invoices.filter(
-    (inv) =>
-      inv.invoiceNumber?.toLowerCase().includes(search.toLowerCase()) ||
-      inv.clientName?.toLowerCase().includes(search.toLowerCase()) ||
-      inv.ticketNumber?.toLowerCase().includes(search.toLowerCase()),
-  );
+  // Debounce update URL agar tidak memicu navigasi di setiap ketikan.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (search === urlSearch) return;
+      router.replace(
+        search
+          ? `/finance?search=${encodeURIComponent(search)}`
+          : '/finance',
+        { scroll: false },
+      );
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search, urlSearch, router]);
+
+  const query = search.trim().toLowerCase();
+  const filtered = query
+    ? invoices.filter(
+        (inv) =>
+          inv.invoiceNumber?.toLowerCase().includes(query) ||
+          inv.clientName?.toLowerCase().includes(query) ||
+          inv.ticketNumber?.toLowerCase().includes(query),
+      )
+    : invoices;
 
   async function handleView(invoice: Invoice) {
     try {
@@ -200,7 +224,7 @@ export default function FinancePage() {
       />
 
       <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <Card className="border-none rounded-[2rem] shadow-sm">
+        <Card className="border-none rounded-xl shadow-sm">
           <CardContent className="p-4">
             <div className="p-2 bg-[var(--primary)]/10 text-[var(--primary)] rounded-xl w-fit mb-2">
               <TrendingUp size={16} />
@@ -213,7 +237,7 @@ export default function FinancePage() {
             </h3>
           </CardContent>
         </Card>
-        <Card className="border-none rounded-[2rem] shadow-sm">
+        <Card className="border-none rounded-xl shadow-sm">
           <CardContent className="p-4">
             <div className="p-2 bg-[var(--accent)]/10 text-[var(--accent)] rounded-xl w-fit mb-2">
               <CreditCard size={16} />
@@ -226,7 +250,7 @@ export default function FinancePage() {
             </h3>
           </CardContent>
         </Card>
-        <Card className="border-none rounded-[2rem] shadow-sm">
+        <Card className="border-none rounded-xl shadow-sm">
           <CardContent className="p-4">
             <div className="p-2 bg-[var(--destructive)]/10 text-[var(--destructive)] rounded-xl w-fit mb-2">
               <AlertCircle size={16} />
@@ -244,13 +268,8 @@ export default function FinancePage() {
       <div className="flex flex-col md:flex-row gap-4">
         <SearchBar
           value={search}
-          onChange={(v) => {
-            setSearch(v);
-            router.replace(
-              v ? `/finance?search=${encodeURIComponent(v)}` : '/finance',
-            );
-          }}
-          placeholder="Cari No. Invoice atau Nama Klien..."
+          onChange={(v) => setSearch(v)}
+          placeholder="Cari No. Invoice, No. Tiket, atau Nama Klien..."
         />
         <Button
           onClick={() => refetch()}

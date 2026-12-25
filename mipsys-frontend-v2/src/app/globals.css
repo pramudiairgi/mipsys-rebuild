@@ -105,6 +105,7 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body), sans-serif;
@@ -114,40 +115,30 @@
 @layer utilities {
   .planner-bg {
     background:
-      radial-gradient(
-        ellipse 80% 60% at 90% 10%,
+      radial-gradient(ellipse 80% 60% at 90% 10%,
         oklch(0.78 0.16 61 / 12%) 0%,
-        transparent 60%
-      ),
-      radial-gradient(
-        ellipse 60% 60% at 10% 90%,
+        transparent 60%),
+      radial-gradient(ellipse 60% 60% at 10% 90%,
         oklch(0.77 0.134 178 / 10%) 0%,
-        transparent 60%
-      ),
-      radial-gradient(
-        ellipse 50% 50% at 50% 50%,
+        transparent 60%),
+      radial-gradient(ellipse 50% 50% at 50% 50%,
         oklch(0.68 0.18 286 / 6%) 0%,
-        transparent 60%
-      ),
-      repeating-linear-gradient(
-        0deg,
+        transparent 60%),
+      repeating-linear-gradient(0deg,
         oklch(0.98 0.02 88 / 3%) 0px,
         oklch(0.98 0.02 88 / 3%) 1px,
         transparent 1px,
-        transparent 40px
-      ),
-      repeating-linear-gradient(
-        90deg,
+        transparent 40px),
+      repeating-linear-gradient(90deg,
         oklch(0.98 0.02 88 / 3%) 0px,
         oklch(0.98 0.02 88 / 3%) 1px,
         transparent 1px,
-        transparent 40px
-      ),
+        transparent 40px),
       var(--background);
   }
 
   .glass-panel {
-    @apply relative overflow-hidden rounded-[2rem] border border-border/30;
+    @apply relative overflow-hidden rounded-xl border border-border/30;
     background: var(--card);
     backdrop-filter: blur(12px);
   }
@@ -159,35 +150,29 @@
     left: 0;
     right: 0;
     height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      oklch(0.98 0.02 88 / 20%),
-      transparent
-    );
+    background: linear-gradient(90deg,
+        transparent,
+        oklch(0.98 0.02 88 / 20%),
+        transparent);
   }
 
   .paper-card {
-    @apply rounded-3xl border border-border/20 shadow-lg;
+    @apply rounded-xl border border-border/20 shadow-lg;
     background: var(--card);
   }
 
   .blueprint-surface {
     background:
-      repeating-linear-gradient(
-        0deg,
+      repeating-linear-gradient(0deg,
         transparent,
         transparent 20px,
         oklch(0.98 0.02 88 / 3%) 20px,
-        oklch(0.98 0.02 88 / 3%) 21px
-      ),
-      repeating-linear-gradient(
-        90deg,
+        oklch(0.98 0.02 88 / 3%) 21px),
+      repeating-linear-gradient(90deg,
         transparent,
         transparent 20px,
         oklch(0.98 0.02 88 / 3%) 20px,
-        oklch(0.98 0.02 88 / 3%) 21px
-      );
+        oklch(0.98 0.02 88 / 3%) 21px);
   }
 
   .micro-label {

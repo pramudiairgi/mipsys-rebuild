@@ -27,9 +27,9 @@ export default function ConfirmModal({
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-sm overflow-hidden animate-in zoom-in-95 duration-200">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm overflow-hidden animate-in zoom-in-95 duration-200">
         <div className="p-8 text-center space-y-4">
-          <div className="mx-auto w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center">
+          <div className="mx-auto w-16 h-16 bg-red-50 rounded-xl flex items-center justify-center">
             <AlertTriangle size={32} className="text-red-500" />
           </div>
           <h2 className="text-lg font-black text-slate-950">{title}</h2>

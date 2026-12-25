@@ -34,10 +34,10 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm rounded-2xl">
+      <DialogContent className="sm:max-w-sm rounded-xl">
         <DialogHeader>
           {variant === 'destructive' && (
-            <div className="mx-auto w-12 h-12 bg-[var(--destructive)]/10 rounded-2xl flex items-center justify-center mb-2">
+            <div className="mx-auto w-12 h-12 bg-[var(--destructive)]/10 rounded-xl flex items-center justify-center mb-2">
               <AlertTriangle size={24} className="text-[var(--destructive)]" />
             </div>
           )}

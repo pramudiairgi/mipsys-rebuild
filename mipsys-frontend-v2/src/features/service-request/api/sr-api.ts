@@ -1,18 +1,17 @@
 import { apiClient } from '@/src/lib/api-client';
+import type {
+  SrActivity,
+  SrListParams,
+  SrListResponse,
+  SrStats,
+} from '../types';
 
-export interface DashboardParams {
-  search?: string;
-  page?: number;
-  limit?: number;
-  status?: string;
-}
+export type SrExportParams = Omit<SrListParams, 'page' | 'limit'>;
 
 export const srApi = {
-  getAll: (search = '', page = 1, limit = 10, status = 'ALL') =>
+  getAll: (params: SrListParams = {}) =>
     apiClient
-      .get('/service-request/dashboard', {
-        params: { search, page, limit, status },
-      })
+      .get<SrListResponse>('/service-request/dashboard', { params })
       .then((r) => r.data),
 
   getDetail: (ticketNumber: string) =>
@@ -24,7 +23,16 @@ export const srApi = {
       .then((r) => r.data),
 
   getDashboardStats: () =>
-    apiClient.get('/service-request/stats').then((r) => r.data),
+    apiClient
+      .get<SrStats>('/service-request/stats')
+      .then((r) => r.data),
+
+  getTicketActivities: (ticketNumber: string, limit = 50) =>
+    apiClient
+      .get<SrActivity[]>(`/service-request/${ticketNumber}/activities`, {
+        params: { limit },
+      })
+      .then((r) => r.data),
 
   getActivities: () =>
     apiClient.get('/service-request/activities').then((r) => r.data),
@@ -96,10 +104,10 @@ export const srApi = {
       .post(`/service-request/${ticketNumber}/retry-awaiting-parts`, data)
       .then((r) => r.data),
 
-  exportXlsx: (search = '', status = 'ALL') =>
+  exportXlsx: (params: SrExportParams = {}) =>
     apiClient
       .get('/service-request/export/xlsx', {
-        params: { search, status },
+        params,
         responseType: 'blob',
       })
       .then((r) => r.data as Blob),

@@ -6,7 +6,19 @@ import {
   BadRequestException,
   Logger,
 } from '@nestjs/common';
-import { desc, eq, and, like, or, sql, SQL, isNull, ne } from 'drizzle-orm';
+import {
+  desc,
+  eq,
+  and,
+  gte,
+  like,
+  lte,
+  or,
+  sql,
+  SQL,
+  isNull,
+  ne,
+} from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
 import {
@@ -36,6 +48,23 @@ import { ServiceRequestStateMachine } from './services/state-machine.service';
 import { PartCompatibilityService } from '../inventory/part-compatibility.service';
 import { SrStatusType } from './sr-state-machine.guard';
 import { likePattern } from '../common/utils/escape-like';
+import {
+  SR_ALL_STATUSES,
+  computeSrAging,
+  srAttentionCondition,
+  type SrStatus,
+} from './sr-aging';
+
+export interface SrListFilters {
+  search?: string;
+  page?: number;
+  limit?: number;
+  status?: string;
+  serviceType?: string;
+  startDate?: string;
+  endDate?: string;
+  attention?: boolean;
+}
 
 @Injectable()
 export class ServiceRequestService {
@@ -53,45 +82,103 @@ export class ServiceRequestService {
     private compatService: PartCompatibilityService
   ) {}
 
-  async findAll(filters: {
-    search?: string;
-    page?: number;
-    limit?: number;
-    status?: string;
-  }) {
+  private normalizeListFilters(filters: SrListFilters) {
+    const {
+      search,
+      page = 1,
+      limit = 10,
+      status,
+      serviceType,
+      startDate,
+      endDate,
+      attention,
+    } = filters;
+    const conditions: SQL[] = [];
+
+    if (search) {
+      const pattern = likePattern(search);
+      const searchCondition = or(
+        like(serviceRequests.ticketNumber, pattern),
+        like(customers.name, pattern),
+        like(serviceRequests.modelName, pattern),
+        like(serviceRequests.serialNumber, pattern)
+      );
+      if (searchCondition) conditions.push(searchCondition);
+    }
+
+    if (status && status !== 'ALL') {
+      if (!(SR_ALL_STATUSES as readonly string[]).includes(status)) {
+        throw new BadRequestException(`Status "${status}" tidak valid.`);
+      }
+      conditions.push(eq(serviceRequests.statusService, status as SrStatus));
+    }
+
+    if (serviceType && serviceType !== 'ALL') {
+      if (serviceType !== 'WARRANTY' && serviceType !== 'NON_WARRANTY') {
+        throw new BadRequestException(
+          `Jenis layanan "${serviceType}" tidak valid.`
+        );
+      }
+      conditions.push(eq(serviceRequests.serviceType, serviceType));
+    }
+
+    const parseIsoDate = (value: string | undefined, field: string) => {
+      const trimmed = value?.trim();
+      if (!trimmed) return undefined;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+        throw new BadRequestException(`Format ${field} harus YYYY-MM-DD.`);
+      }
+      return trimmed;
+    };
+    const from = parseIsoDate(startDate, 'startDate');
+    const to = parseIsoDate(endDate, 'endDate');
+    if (from && to && from > to) {
+      throw new BadRequestException('startDate tidak boleh setelah endDate.');
+    }
+    if (from) conditions.push(gte(serviceRequests.incomingDate, from));
+    if (to) conditions.push(lte(serviceRequests.incomingDate, to));
+
+    if (attention) {
+      conditions.push(srAttentionCondition());
+    }
+
+    const safeLimit = Math.min(
+      Math.max(Math.floor(Number(limit)) || 10, 1),
+      100
+    );
+    const safePage = Math.max(Math.floor(Number(page)) || 1, 1);
+
+    return {
+      where: conditions.length ? and(...conditions) : undefined,
+      page: safePage,
+      limit: safeLimit,
+      offset: (safePage - 1) * safeLimit,
+    };
+  }
+
+  async findAll(filters: SrListFilters) {
     try {
-      const { search, page = 1, limit = 10, status } = filters;
+      const { where, page, limit, offset } = this.normalizeListFilters(filters);
 
-      const conditions: SQL[] = [];
+      const [countRow] = await this.db
+        .select({ total: sql<number>`count(*)::int` })
+        .from(serviceRequests)
+        .leftJoin(customers, eq(serviceRequests.customerId, customers.id))
+        .where(where);
 
-      if (search) {
-        const pattern = likePattern(search);
-        const searchCondition = or(
-          like(serviceRequests.ticketNumber, pattern),
-          like(customers.name, pattern),
-          like(serviceRequests.modelName, pattern),
-          like(serviceRequests.serialNumber, pattern)
-        );
-        if (searchCondition) conditions.push(searchCondition);
-      }
-
-      if (status && status !== 'ALL') {
-        conditions.push(
-          eq(serviceRequests.statusService, status as StatusServiceType)
-        );
-      }
-
-      const safeLimit = Math.min(Math.max(limit, 1), 100);
-      const safePage = Math.max(page, 1);
-      const offset = (safePage - 1) * safeLimit;
-
-      const results = await this.db
+      const rows = await this.db
         .select({
           id: serviceRequests.id,
           ticketNumber: serviceRequests.ticketNumber,
           statusService: serviceRequests.statusService,
           statusSystem: serviceRequests.statusSystem,
           incomingDate: serviceRequests.incomingDate,
+          checkDate: serviceRequests.checkDate,
+          spDate: serviceRequests.spDate,
+          approveDate: serviceRequests.approveDate,
+          readyDate: serviceRequests.readyDate,
+          closeDate: serviceRequests.closeDate,
+          updatedAt: serviceRequests.updatedAt,
           customerName: customers.name,
           customerPhone: customers.phone,
           modelName: serviceRequests.modelName,
@@ -100,38 +187,55 @@ export class ServiceRequestService {
         })
         .from(serviceRequests)
         .leftJoin(customers, eq(serviceRequests.customerId, customers.id))
-        .where(conditions.length ? and(...conditions) : undefined)
+        .where(where)
         .orderBy(desc(serviceRequests.createdAt))
-        .limit(safeLimit)
+        .limit(limit)
         .offset(offset);
 
-      return results;
+      const now = new Date();
+      const data = rows.map((row) => {
+        const {
+          checkDate,
+          spDate,
+          approveDate,
+          readyDate,
+          closeDate,
+          updatedAt,
+          ...rest
+        } = row;
+        return {
+          ...rest,
+          ...computeSrAging(
+            {
+              statusService: row.statusService,
+              incomingDate: row.incomingDate,
+              checkDate,
+              spDate,
+              approveDate,
+              readyDate,
+              closeDate,
+              updatedAt,
+            },
+            now
+          ),
+        };
+      });
+
+      return {
+        data,
+        total: Number(countRow?.total ?? 0),
+        page,
+        limit,
+      };
     } catch (error) {
+      if (error instanceof BadRequestException) throw error;
       this.logger.error('[GET_ALL_SR_ERROR]', error);
       throw new InternalServerErrorException('Gagal menarik daftar servis.');
     }
   }
 
-  async exportXlsx(filters: {
-    search?: string;
-    status?: string;
-  }): Promise<Buffer> {
-    const { search, status } = filters;
-    const conditions: SQL[] = [];
-    if (search) {
-      const searchCondition = or(
-        like(serviceRequests.ticketNumber, `%${search}%`),
-        like(customers.name, `%${search}%`),
-        like(serviceRequests.modelName, `%${search}%`),
-        like(serviceRequests.serialNumber, `%${search}%`)
-      );
-      if (searchCondition) conditions.push(searchCondition);
-    }
-    if (status && status !== 'ALL') {
-      conditions.push(
-        eq(serviceRequests.statusService, status as StatusServiceType)
-      );
-    }
+  async exportXlsx(filters: SrListFilters): Promise<Buffer> {
+    const { where } = this.normalizeListFilters(filters);
     const adminStaff = alias(staff, 'admin_staff');
     const techStaff = alias(staff, 'tech_staff');
     const rows = await this.db
@@ -161,7 +265,7 @@ export class ServiceRequestService {
       .leftJoin(customers, eq(serviceRequests.customerId, customers.id))
       .leftJoin(adminStaff, eq(serviceRequests.adminId, adminStaff.id))
       .leftJoin(techStaff, eq(serviceRequests.technicianCheckId, techStaff.id))
-      .where(conditions.length ? and(...conditions) : undefined)
+      .where(where)
       .orderBy(desc(serviceRequests.createdAt));
 
     const statusLabel: Record<string, string> = {
@@ -364,6 +468,7 @@ export class ServiceRequestService {
           approveDate: serviceRequests.approveDate,
           readyDate: serviceRequests.readyDate,
           closeDate: serviceRequests.closeDate,
+          updatedAt: serviceRequests.updatedAt,
           hasInvoice: sql<boolean>`EXISTS(SELECT 1 FROM invoices WHERE invoices.ticket_number = service_requests.ticket_number)`,
           hasInvoicePaid: sql<boolean>`EXISTS(SELECT 1 FROM invoices WHERE invoices.ticket_number = service_requests.ticket_number AND invoices.status = 'PAID')`,
         })
@@ -376,7 +481,29 @@ export class ServiceRequestService {
         throw new NotFoundException(`Tiket ${ticketNumber} tidak ditemukan.`);
       }
 
-      return result[0];
+      const sr = result[0];
+      const {
+        checkDate,
+        spDate,
+        approveDate,
+        readyDate,
+        closeDate,
+        updatedAt,
+        ...rest
+      } = sr;
+      return {
+        ...rest,
+        ...computeSrAging({
+          statusService: sr.statusService,
+          incomingDate: sr.incomingDate,
+          checkDate,
+          spDate,
+          approveDate,
+          readyDate,
+          closeDate,
+          updatedAt,
+        }),
+      };
     } catch (error: unknown) {
       const errorMessage =
         error instanceof Error ? error.message : 'Unknown Error';
@@ -389,6 +516,10 @@ export class ServiceRequestService {
 
   async getActivities() {
     return this.activityService.getActivities();
+  }
+
+  async getTicketActivities(ticketNumber: string, limit?: number) {
+    return this.activityService.getActivitiesByTicket(ticketNumber, limit);
   }
 
   async getDashboardStats() {
@@ -523,6 +654,12 @@ export class ServiceRequestService {
       newStatus: string;
       partsAdded: number;
       invoice?: unknown;
+      existingInvoice?: {
+        id: number;
+        invoiceNumber: string;
+        status: string | null;
+        total: number;
+      };
       invoiceWarning?: string;
     };
 
@@ -612,9 +749,23 @@ export class ServiceRequestService {
 
     if (result.newStatus === 'DONE') {
       try {
-        const invoice =
-          await this.financeService.generateFromServiceRequest(ticketNumber);
-        result.invoice = invoice;
+        const existingInvoice = await this.db.query.invoices.findFirst({
+          where: eq(invoices.ticketNumber, ticketNumber),
+          columns: {
+            id: true,
+            invoiceNumber: true,
+            status: true,
+            total: true,
+          },
+        });
+
+        if (existingInvoice) {
+          result.existingInvoice = existingInvoice;
+        } else {
+          const invoice =
+            await this.financeService.generateFromServiceRequest(ticketNumber);
+          result.invoice = invoice;
+        }
       } catch (error) {
         const msg = error instanceof Error ? error.message : 'Unknown error';
         this.logger.warn(`Auto-billing gagal untuk ${ticketNumber}: ${msg}`);

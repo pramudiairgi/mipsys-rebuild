@@ -50,7 +50,7 @@ export function DataTable<T>({
   onRowClick,
 }: DataTableProps<T>) {
   return (
-    <Card className="border-none shadow-2xl rounded-[2.5rem] overflow-hidden bg-[var(--card)]">
+    <Card className="border-none shadow-2xl rounded-xl overflow-hidden bg-[var(--card)]">
       {headerTitle && (
         <CardHeader className="bg-[var(--card)] text-[var(--foreground)] p-6 border-b border-border/20">
           <CardTitle className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-2">

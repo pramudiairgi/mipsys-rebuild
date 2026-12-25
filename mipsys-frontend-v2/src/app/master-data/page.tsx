@@ -568,7 +568,7 @@ export default function MasterDataPage() {
         subtitle="Manajemen data master pelanggan, staff, dan model."
       />
 
-      <div className="flex gap-2 bg-[var(--card)] p-2 rounded-2xl border border-border/20 overflow-x-auto">
+      <div className="flex gap-2 bg-[var(--card)] p-2 rounded-xl border border-border/20 overflow-x-auto">
         {visibleTabs.map((tab) => (
           <Button
             key={tab.id}
@@ -577,11 +577,10 @@ export default function MasterDataPage() {
               setActiveTab(tab.id);
               setSearchTerm('');
             }}
-            className={`flex items-center gap-2 px-5 py-6 rounded-xl text-xs font-black uppercase tracking-wider whitespace-nowrap ${
-              activeTab === tab.id
-                ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-0'
-                : ''
-            }`}
+            className={`flex items-center gap-2 px-5 py-6 rounded-xl text-xs font-black uppercase tracking-wider whitespace-nowrap ${activeTab === tab.id
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-0'
+              : ''
+              }`}
           >
             {tab.icon}
             {tab.label}
@@ -596,7 +595,7 @@ export default function MasterDataPage() {
           onSaved={reloadCompanyProfile}
         />
       ) : activeTab === 'ppn-config' ? (
-        <div className="glass-panel rounded-[2rem] p-6 md:p-8 space-y-6 border border-border/20">
+        <div className="glass-panel rounded-xl p-6 md:p-8 space-y-6 border border-border/20">
           <div>
             <h3 className="text-sm font-black uppercase tracking-widest text-[var(--foreground)] flex items-center gap-2">
               <Percent size={16} /> Rumus PPN
@@ -683,7 +682,7 @@ export default function MasterDataPage() {
                   </select>
                 </div>
               </div>
-              <div className="paper-card rounded-2xl p-4 border border-border/20 space-y-2">
+              <div className="paper-card rounded-xl p-4 border border-border/20 space-y-2">
                 <p className="text-[10px] font-black uppercase tracking-widest text-[var(--muted-foreground)]">
                   Preview (contoh DPP 1.000.000)
                 </p>
@@ -729,7 +728,7 @@ export default function MasterDataPage() {
               <Button
                 onClick={handleSavePpn}
                 disabled={ppnSaving}
-                className="h-12 rounded-2xl bg-[var(--primary)] hover:bg-[var(--primary)]/90 font-black text-xs uppercase tracking-widest px-8"
+                className="h-12 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary)]/90 font-black text-xs uppercase tracking-widest px-8"
               >
                 {ppnSaving ? (
                   <Loader2 size={16} className="motion-safe:animate-spin" />
@@ -752,7 +751,7 @@ export default function MasterDataPage() {
             {(activeTab === 'staff' ? isSuperAdmin : isAdmin) && (
               <Button
                 onClick={openCreate}
-                className="bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--primary-foreground)] font-black px-6 py-6 rounded-2xl shadow-lg flex gap-2 uppercase text-xs tracking-widest border-none shrink-0"
+                className="bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--primary-foreground)] font-black px-6 py-6 rounded-xl shadow-lg flex gap-2 uppercase text-xs tracking-widest border-none shrink-0"
               >
                 <Plus size={16} strokeWidth={3} aria-hidden="true" /> Tambah
                 Data
@@ -789,7 +788,7 @@ export default function MasterDataPage() {
 
       {modal.open && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
-          <div className="bg-[var(--card)] rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden border border-border/30 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-200">
+          <div className="bg-[var(--card)] rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-border/30 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-200">
             <div className="bg-[var(--card)] text-[var(--foreground)] p-6 flex justify-between items-center border-b border-border/20">
               <h2 className="text-xs font-black uppercase tracking-widest">
                 {modal.mode === 'create' ? 'Tambah' : 'Edit'}{' '}
@@ -811,14 +810,14 @@ export default function MasterDataPage() {
                 <Button
                   onClick={closeModal}
                   variant="outline"
-                  className="flex-1 h-12 rounded-2xl border-2 font-black text-xs uppercase tracking-widest"
+                  className="flex-1 h-12 rounded-xl border-2 font-black text-xs uppercase tracking-widest"
                 >
                   Batal
                 </Button>
                 <Button
                   onClick={handleSubmit}
                   disabled={submitting}
-                  className="flex-1 h-12 bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--primary-foreground)] rounded-2xl font-black text-xs uppercase tracking-widest border-none disabled:opacity-50"
+                  className="flex-1 h-12 bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--primary-foreground)] rounded-xl font-black text-xs uppercase tracking-widest border-none disabled:opacity-50"
                 >
                   {submitting ? (
                     <Loader2
