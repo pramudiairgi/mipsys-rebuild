@@ -34,7 +34,11 @@ import {
 } from '@/src/features/part-order/types';
 import type { PurchaseOrder, PoStatus } from '@/src/features/part-order/types';
 import { POStatusBadge } from '@/src/features/part-order/components/POStatusBadge';
-import { summarizePurchaseOrders } from '@/src/features/part-order/utils/po-summary';
+import { Badge } from '@/src/components/ui/badge';
+import {
+  isAutoPoNumber,
+  summarizePurchaseOrders,
+} from '@/src/features/part-order/utils/po-summary';
 
 export default function PartOrderPage() {
   const { user } = useAuth();
@@ -101,8 +105,11 @@ export default function PartOrderPage() {
     {
       header: 'No. PO',
       cell: (order) => (
-        <span className="font-bold text-[var(--foreground)]">
+        <span className="flex items-center gap-2 font-bold text-[var(--foreground)]">
           {order.poNumber}
+          {isAutoPoNumber(order.poNumber) && (
+            <Badge variant="outline">AUTO</Badge>
+          )}
         </span>
       ),
     },
@@ -194,7 +201,7 @@ export default function PartOrderPage() {
     <div className="space-y-8">
       <PageHeader
         title="Part Order Management"
-        subtitle="Sistem pengadaan suku cadang dan pemesanan ke supplier."
+        subtitle="Sistem pengadaan suku cadang dan pemesanan ke supplier. Auto-PO dibuat sebagai Draft saat stok part habis (0); status stok menipis tetap mengikuti stok minimum."
       >
         <div className="flex gap-2">
           <Button

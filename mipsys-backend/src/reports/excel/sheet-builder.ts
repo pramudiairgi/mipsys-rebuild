@@ -2,12 +2,7 @@ import ExcelJS from 'exceljs';
 import { extensionForMime, fitInside, readImageSize } from './image-fit';
 
 export type ReportColumnType =
-  | 'text'
-  | 'integer'
-  | 'number'
-  | 'currency'
-  | 'date'
-  | 'percent';
+  'text' | 'integer' | 'number' | 'currency' | 'date' | 'percent';
 
 export interface ReportColumn<T = any> {
   /** Kunci properti pada objek baris. */
@@ -167,7 +162,7 @@ function toNumber(value: unknown): number {
  */
 export function buildReportSheet<T>(
   wb: ExcelJS.Workbook,
-  options: ReportSheetOptions<T>,
+  options: ReportSheetOptions<T>
 ): ExcelJS.Worksheet {
   const {
     sheetName,
@@ -208,7 +203,9 @@ export function buildReportSheet<T>(
   let row = 1;
   // Kolom teks kop. Bila logo ada, baris 1-2 dicadangkan untuk logo
   // dan teks Bergeser ke kanan agar tidak tertimpa gambar.
-  const logoExtension = company.logo ? extensionForMime(company.logo.mime) : null;
+  const logoExtension = company.logo
+    ? extensionForMime(company.logo.mime)
+    : null;
   const hasLogo = Boolean(company.logo && logoExtension);
   const textStartColumn = hasLogo ? 3 : 1;
 
@@ -223,9 +220,7 @@ export function buildReportSheet<T>(
     // Ukuran dihitung dari rasio aspek asli, bukan dikotakkan, agar
     // logo lebar/tinggi tidak tergencet.
     const logoBox = { width: options.logoWidth ?? 96, height: 44 };
-    const natural = readImageSize(
-      Buffer.from(company.logo.base64, 'base64'),
-    );
+    const natural = readImageSize(Buffer.from(company.logo.base64, 'base64'));
     const sized = natural ? fitInside(natural, logoBox) : logoBox;
     ws.addImage(imageId, {
       tl: { col: 0.05, row: 0.05 },
@@ -282,7 +277,11 @@ export function buildReportSheet<T>(
   headerRow.eachCell({ includeEmpty: true }, (cell) => {
     cell.font = HEADER_FONT;
     cell.fill = HEADER_FILL;
-    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    cell.alignment = {
+      horizontal: 'center',
+      vertical: 'middle',
+      wrapText: true,
+    };
     cell.border = CELL_BORDER;
   });
   headerRow.height = 26;
@@ -316,9 +315,11 @@ export function buildReportSheet<T>(
     columns.forEach((column, i) => {
       const cell = excelRow.getCell(i + (withNumber ? 2 : 1));
       const raw = (dataRow as any)[column.key];
-      cell.value = (column.format
-        ? column.format(raw, dataRow, index)
-        : coerce(raw, column.type)) as ExcelJS.CellValue;
+      cell.value = (
+        column.format
+          ? column.format(raw, dataRow, index)
+          : coerce(raw, column.type)
+      ) as ExcelJS.CellValue;
       const numFmt = NUM_FMT[column.type ?? 'text'];
       if (numFmt) cell.numFmt = numFmt;
       cell.font = BODY_FONT;
@@ -338,7 +339,8 @@ export function buildReportSheet<T>(
 
   if (rows.length === 0) {
     const emptyRow = ws.addRow({});
-    if (columnCount > 1) ws.mergeCells(rowIndexOf(emptyRow), 1, rowIndexOf(emptyRow), columnCount);
+    if (columnCount > 1)
+      ws.mergeCells(rowIndexOf(emptyRow), 1, rowIndexOf(emptyRow), columnCount);
     const cell = ws.getCell(rowIndexOf(emptyRow), 1);
     cell.value = emptyMessage;
     cell.font = EMPTY_FONT;
@@ -360,7 +362,7 @@ export function buildReportSheet<T>(
           ? totals[column.key]
           : rows.reduce(
               (sum, dataRow) => sum + toNumber((dataRow as any)[column.key]),
-              0,
+              0
             );
         cell.value = toNumber(value);
         const numFmt = NUM_FMT[column.type ?? 'text'];
@@ -390,7 +392,8 @@ export function buildReportSheet<T>(
     oddFooter: `&L&"Calibri,Italic"&8${company.name}&C&"Calibri,Italic"&8Halaman &P dari &N&R&"Calibri,Italic"&8Dicetak ${formatDateId(printedAt)}${printedBy ? ` oleh ${printedBy}` : ''}`,
   };
 
-  if (lastColumnLetter) ws.pageSetup.printArea = `A1:${lastColumnLetter}${ws.rowCount}`;
+  if (lastColumnLetter)
+    ws.pageSetup.printArea = `A1:${lastColumnLetter}${ws.rowCount}`;
 
   return ws;
 }
@@ -401,7 +404,7 @@ export function createReportWorkbook(): ExcelJS.Workbook {
 
 /** Membangun workbook satu-sheet lalu serialize menjadi buffer XLSX. */
 export async function createReportFile<T>(
-  options: ReportSheetOptions<T>,
+  options: ReportSheetOptions<T>
 ): Promise<Buffer> {
   const wb = createReportWorkbook();
   buildReportSheet(wb, options);

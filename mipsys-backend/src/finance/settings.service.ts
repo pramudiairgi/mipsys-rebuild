@@ -32,7 +32,12 @@ export class SettingsService {
     return { success: true, invoicePrefix: prefix };
   }
 
-  async getPpnConfig(): Promise<{ ppnRate: number; ppnFormula: string; ppnRounding: string; ppnInclusive: boolean }> {
+  async getPpnConfig(): Promise<{
+    ppnRate: number;
+    ppnFormula: string;
+    ppnRounding: string;
+    ppnInclusive: boolean;
+  }> {
     const rows = await this.db.query.financeSettings.findMany({
       where: sql`${financeSettings.key} LIKE 'ppn_%'`,
     });
@@ -47,9 +52,21 @@ export class SettingsService {
 
   async updatePpnConfig(dto: UpdatePpnConfigDto) {
     await this.upsert('ppn_rate', String(dto.ppnRate), 'PPN rate percentage');
-    await this.upsert('ppn_formula', dto.ppnFormula || 'EXCLUSIVE', 'PPN formula');
-    await this.upsert('ppn_rounding', dto.ppnRounding || 'HALF_UP', 'PPN rounding');
-    await this.upsert('ppn_inclusive', String(dto.ppnInclusive ?? false), 'PPN inclusive flag');
+    await this.upsert(
+      'ppn_formula',
+      dto.ppnFormula || 'EXCLUSIVE',
+      'PPN formula'
+    );
+    await this.upsert(
+      'ppn_rounding',
+      dto.ppnRounding || 'HALF_UP',
+      'PPN rounding'
+    );
+    await this.upsert(
+      'ppn_inclusive',
+      String(dto.ppnInclusive ?? false),
+      'PPN inclusive flag'
+    );
     return this.getPpnConfig();
   }
 

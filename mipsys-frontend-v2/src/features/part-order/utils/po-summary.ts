@@ -1,6 +1,10 @@
 import { PO_STATUS_LABEL } from '../types';
 import type { PoStatus, PurchaseOrder } from '../types';
 
+export function isAutoPoNumber(poNumber?: string | null): boolean {
+  return (poNumber ?? '').startsWith('PO-AUTO-');
+}
+
 export const IN_PROGRESS_STATUSES: PoStatus[] = [
   'DRAFT',
   'REQUESTED',

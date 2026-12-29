@@ -8,19 +8,25 @@ const emptyToUndefined = ({ value }: { value: unknown }) =>
 export class ReportPeriodQueryDto {
   @IsOptional()
   @Transform(emptyToUndefined)
-  @IsDateString({ strict: false }, { message: 'startDate harus berformat YYYY-MM-DD' })
+  @IsDateString(
+    { strict: false },
+    { message: 'startDate harus berformat YYYY-MM-DD' }
+  )
   startDate?: string;
 
   @IsOptional()
   @Transform(emptyToUndefined)
-  @IsDateString({ strict: false }, { message: 'endDate harus berformat YYYY-MM-DD' })
+  @IsDateString(
+    { strict: false },
+    { message: 'endDate harus berformat YYYY-MM-DD' }
+  )
   endDate?: string;
 }
 
 export class StockCardQueryDto extends ReportPeriodQueryDto {
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
-    value === '' || value === null ? undefined : Number(value),
+    value === '' || value === null ? undefined : Number(value)
   )
   @IsInt({ message: 'sparePartId harus bilangan bulat' })
   @Min(1)

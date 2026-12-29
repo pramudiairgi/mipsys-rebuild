@@ -37,8 +37,8 @@ export interface PurchaseOrderItem {
 }
 
 export interface CreatePurchaseOrderDto {
-  supplierName: string;
-  requestedBy?: number;
+  supplierId?: number;
+  supplierName?: string;
   items: {
     sparePartId?: number;
     partName?: string;

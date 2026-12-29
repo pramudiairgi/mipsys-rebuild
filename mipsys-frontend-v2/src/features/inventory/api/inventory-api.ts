@@ -1,17 +1,31 @@
 import { apiClient } from '@/src/lib/api-client';
+import type { StockStatus } from '../utils/stock-status';
 
 export interface InventoryPart {
   id: number;
   partCode: string;
   partName: string;
+  modelName?: string | null;
+  block?: string | null;
   stock: number;
   minStock: number;
+  reorderQty?: number | null;
+  preferredSupplierId?: number | null;
   price: number;
-  location?: string;
-  modelName?: string;
   isUniversal?: boolean;
   compatibleModels?: string[];
   compatible?: boolean | null;
+  stockStatus?: StockStatus;
+  ipStatus?: string | null;
+  note?: string | null;
+}
+
+export interface UpdatePartDto {
+  minStock?: number;
+  reorderQty?: number | null;
+  preferredSupplierId?: number | null;
+  compatibleModelIds?: number[];
+  isUniversal?: boolean;
 }
 
 export const inventoryApi = {
@@ -38,13 +52,8 @@ export const inventoryApi = {
   getModels: () =>
     apiClient.get('/inventory/models').then((r) => r.data as string[]),
 
-  updatePart: (
-    id: number,
-    data: {
-      compatibleModelIds?: number[];
-      isUniversal?: boolean;
-    },
-  ) => apiClient.patch(`/spare-parts/${id}`, data).then((r) => r.data),
+  updatePart: (id: number, data: UpdatePartDto) =>
+    apiClient.patch(`/spare-parts/${id}`, data).then((r) => r.data),
 
   getCompatibility: (id: number) =>
     apiClient

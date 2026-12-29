@@ -10,6 +10,23 @@ export type PoStatusType =
   | 'RECEIVED'
   | 'CANCELLED';
 
+/**
+ * Status PO yang masih dianggap aktif untuk dedupe auto-PO.
+ * Sumber tunggal daftar ini ada di dekat definisi state machine.
+ */
+export const ACTIVE_PO_STATUSES: readonly PoStatusType[] = [
+  'DRAFT',
+  'REQUESTED',
+  'APPROVED',
+  'ORDERED',
+  'SHIPPED',
+  'PARTIALLY_RECEIVED',
+];
+
+export function isActivePoStatus(status: string): boolean {
+  return (ACTIVE_PO_STATUSES as readonly string[]).includes(status);
+}
+
 export const VALID_PO_TRANSITIONS: Record<PoStatusType, PoStatusType[]> = {
   DRAFT: ['REQUESTED', 'CANCELLED'],
   REQUESTED: ['APPROVED', 'CANCELLED'],

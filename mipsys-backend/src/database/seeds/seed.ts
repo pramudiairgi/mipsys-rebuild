@@ -1,6 +1,6 @@
 import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import * as bcrypt from 'bcrypt';
 import * as schema from '../schema';
 import 'dotenv/config';
@@ -118,179 +118,193 @@ async function runSeeder() {
     console.log('  ✔ 7 customers dibuat (5 Corporate, 2 Personal)');
 
     // ========================================================================
+    // TAHAP 3: SUPPLIERS
+    // ========================================================================
+    console.log('📦 Tahap 3: Suppliers...');
+    const [defaultSupplier] = await db
+      .insert(schema.suppliers)
+      .values({
+        name: 'EPSON',
+        phone: '02157940000',
+        address: 'Jl. Buncit Raya Kav. 110, Jakarta Selatan',
+        isActive: true,
+        isDefault: true,
+      })
+      .returning({ id: schema.suppliers.id });
+    console.log('  ✔ 1 supplier default dibuat (EPSON)');
+
+    // ========================================================================
     // TAHAP 4: SPARE PARTS (Epson)
     // ========================================================================
     console.log('📦 Tahap 4: Spare Parts...');
-    await db.insert(schema.spareParts).values([
-      {
-        partCode: 'PW-L3210',
-        partName: 'Print Head Assembly (PW Head)',
-        modelName: 'L3210',
-        block: 'Print Head',
-        stock: 8,
-        minStock: 5,
-        location: 'Rak A-01',
-        price: 750000.00,
-        type: 'ELECTRONIC',
-        ipStatus: 'IP',
-      },
-      {
-        partCode: 'MB-L3110',
-        partName: 'Main Board Assy (Logic Board)',
-        modelName: 'L3110',
-        block: 'Main Board',
-        stock: 3,
-        minStock: 5,
-        location: 'Rak A-02',
-        price: 450000.00,
-        type: 'ELECTRONIC',
-        ipStatus: 'IP',
-      },
-      {
-        partCode: 'PSU-L3210',
-        partName: 'Power Supply Unit',
-        modelName: 'L3210',
-        block: 'PSU',
-        stock: 6,
-        minStock: 5,
-        location: 'Rak A-03',
-        price: 325000.00,
-        type: 'ELECTRONIC',
-        ipStatus: 'IP',
-      },
-      {
-        partCode: 'DMP-L8050',
-        partName: 'Damper (Ink Absorber)',
-        modelName: 'L8050',
-        block: 'Ink System',
-        stock: 12,
-        minStock: 10,
-        location: 'Rak B-01',
-        price: 85000.00,
-        type: 'MECHANICAL',
-        ipStatus: 'Non IP',
-      },
-      {
-        partCode: 'CRM-L3110',
-        partName: 'CR Motor (Carriage Motor)',
-        modelName: 'L3110',
-        block: 'Motor',
-        stock: 4,
-        minStock: 5,
-        location: 'Rak B-02',
-        price: 275000.00,
-        type: 'MOTOR',
-        ipStatus: 'IP',
-      },
-      {
-        partCode: 'PFM-LQ2190',
-        partName: 'PF Motor (Paper Feed Motor)',
-        modelName: 'LQ-2190',
-        block: 'Motor',
-        stock: 2,
-        minStock: 5,
-        location: 'Rak B-03',
-        price: 385000.00,
-        type: 'MOTOR',
-        ipStatus: 'IP',
-      },
-      {
-        partCode: 'BELT-L3110',
-        partName: 'Timing Belt (CR Belt)',
-        modelName: 'L3110',
-        block: 'Belt',
-        stock: 15,
-        minStock: 10,
-        location: 'Rak C-01',
-        price: 65000.00,
-        type: 'MECHANICAL',
-        ipStatus: 'Non IP',
-      },
-      {
-        partCode: 'ENC-L8050',
-        partName: 'Encoder Strip (Linear Scale)',
-        modelName: 'L8050',
-        block: 'Sensor',
-        stock: 7,
-        minStock: 10,
-        location: 'Rak C-02',
-        price: 45000.00,
-        type: 'SENSOR',
-        ipStatus: 'Non IP',
-      },
-      {
-        partCode: 'PUR-LX310',
-        partName: 'Pickup Roller Assy',
-        modelName: 'LX-310',
-        block: 'Roller',
-        stock: 0,
-        minStock: 10,
-        location: 'Rak D-01',
-        price: 95000.00,
-        type: 'MECHANICAL',
-        ipStatus: 'Non IP',
-      },
-      {
-        partCode: 'PES-L3110',
-        partName: 'PE Sensor (Paper Exit Sensor)',
-        modelName: 'L3110',
-        block: 'Sensor',
-        stock: 20,
-        minStock: 10,
-        location: 'Rak D-02',
-        price: 25000.00,
-        type: 'SENSOR',
-        ipStatus: 'Non IP',
-      },
-      {
-        partCode: 'WIP-ALL',
-        partName: 'Waste Ink Pad / Maintenance Tank',
-        modelName: 'ALL',
-        block: 'Ink System',
-        stock: 25,
-        minStock: 20,
-        location: 'Rak E-01',
-        price: 55000.00,
-        type: 'CONSUMABLE',
-        ipStatus: 'Non IP',
-      },
-      {
-        partCode: 'PNL-TMU220',
-        partName: 'Panel Board Assy',
-        modelName: 'TM-U220B',
-        block: 'Panel',
-        stock: 0,
-        minStock: 5,
-        location: 'Rak E-02',
-        price: 280000.00,
-        type: 'ELECTRONIC',
-        ipStatus: 'IP',
-      },
-      {
-        partCode: 'PLT-LQ2190',
-        partName: 'Platen Plate',
-        modelName: 'LQ-2190',
-        block: 'Platen',
-        stock: 2,
-        minStock: 5,
-        location: 'Rak F-01',
-        price: 175000.00,
-        type: 'MECHANICAL',
-        ipStatus: 'Non IP',
-      },
-      {
-        partCode: 'GR-LX310',
-        partName: 'Gear Assembly (Change Lever)',
-        modelName: 'LX-310',
-        block: 'Gear',
-        stock: 1,
-        minStock: 5,
-        location: 'Rak F-02',
-        price: 125000.00,
-        type: 'MECHANICAL',
-        ipStatus: 'Non IP',
-      },
-    ]);
+    const insertedParts = await db
+      .insert(schema.spareParts)
+      .values([
+        {
+          partCode: 'PW-L3210',
+          partName: 'Print Head Assembly (PW Head)',
+          modelName: 'L3210',
+          block: 'Print Head',
+          stock: 8,
+          minStock: 5,
+          price: 750000.0,
+          type: 'ELECTRONIC',
+          ipStatus: 'IP',
+        },
+        {
+          partCode: 'MB-L3110',
+          partName: 'Main Board Assy (Logic Board)',
+          modelName: 'L3110',
+          block: 'Main Board',
+          stock: 3,
+          minStock: 5,
+          price: 450000.0,
+          type: 'ELECTRONIC',
+          ipStatus: 'IP',
+        },
+        {
+          partCode: 'PSU-L3210',
+          partName: 'Power Supply Unit',
+          modelName: 'L3210',
+          block: 'PSU',
+          stock: 6,
+          minStock: 5,
+          price: 325000.0,
+          type: 'ELECTRONIC',
+          ipStatus: 'IP',
+        },
+        {
+          partCode: 'DMP-L8050',
+          partName: 'Damper (Ink Absorber)',
+          modelName: 'L8050',
+          block: 'Ink System',
+          stock: 12,
+          minStock: 10,
+          price: 85000.0,
+          type: 'MECHANICAL',
+          ipStatus: 'Non IP',
+        },
+        {
+          partCode: 'CRM-L3110',
+          partName: 'CR Motor (Carriage Motor)',
+          modelName: 'L3110',
+          block: 'Motor',
+          stock: 4,
+          minStock: 5,
+          price: 275000.0,
+          type: 'MOTOR',
+          ipStatus: 'IP',
+        },
+        {
+          partCode: 'PFM-LQ2190',
+          partName: 'PF Motor (Paper Feed Motor)',
+          modelName: 'LQ-2190',
+          block: 'Motor',
+          stock: 2,
+          minStock: 5,
+          price: 385000.0,
+          type: 'MOTOR',
+          ipStatus: 'IP',
+        },
+        {
+          partCode: 'BELT-L3110',
+          partName: 'Timing Belt (CR Belt)',
+          modelName: 'L3110',
+          block: 'Belt',
+          stock: 15,
+          minStock: 10,
+          price: 65000.0,
+          type: 'MECHANICAL',
+          ipStatus: 'Non IP',
+        },
+        {
+          partCode: 'ENC-L8050',
+          partName: 'Encoder Strip (Linear Scale)',
+          modelName: 'L8050',
+          block: 'Sensor',
+          stock: 7,
+          minStock: 10,
+          price: 45000.0,
+          type: 'SENSOR',
+          ipStatus: 'Non IP',
+        },
+        {
+          partCode: 'PUR-LX310',
+          partName: 'Pickup Roller Assy',
+          modelName: 'LX-310',
+          block: 'Roller',
+          stock: 0,
+          minStock: 10,
+          price: 95000.0,
+          type: 'MECHANICAL',
+          ipStatus: 'Non IP',
+        },
+        {
+          partCode: 'PES-L3110',
+          partName: 'PE Sensor (Paper Exit Sensor)',
+          modelName: 'L3110',
+          block: 'Sensor',
+          stock: 20,
+          minStock: 10,
+          price: 25000.0,
+          type: 'SENSOR',
+          ipStatus: 'Non IP',
+        },
+        {
+          partCode: 'WIP-ALL',
+          partName: 'Waste Ink Pad / Maintenance Tank',
+          modelName: 'ALL',
+          block: 'Ink System',
+          stock: 25,
+          minStock: 20,
+          price: 55000.0,
+          type: 'CONSUMABLE',
+          ipStatus: 'Non IP',
+        },
+        {
+          partCode: 'PNL-TMU220',
+          partName: 'Panel Board Assy',
+          modelName: 'TM-U220B',
+          block: 'Panel',
+          stock: 0,
+          minStock: 5,
+          price: 280000.0,
+          type: 'ELECTRONIC',
+          ipStatus: 'IP',
+        },
+        {
+          partCode: 'PLT-LQ2190',
+          partName: 'Platen Plate',
+          modelName: 'LQ-2190',
+          block: 'Platen',
+          stock: 2,
+          minStock: 5,
+          price: 175000.0,
+          type: 'MECHANICAL',
+          ipStatus: 'Non IP',
+        },
+        {
+          partCode: 'GR-LX310',
+          partName: 'Gear Assembly (Change Lever)',
+          modelName: 'LX-310',
+          block: 'Gear',
+          stock: 1,
+          minStock: 5,
+          price: 125000.0,
+          type: 'MECHANICAL',
+          ipStatus: 'Non IP',
+        },
+      ])
+      .returning({ id: schema.spareParts.id });
+    await db
+      .update(schema.spareParts)
+      .set({ preferredSupplierId: defaultSupplier.id })
+      .where(
+        sql`${schema.spareParts.id} IN (${sql.join(
+          insertedParts.map((p) => sql`${p.id}`),
+          sql`, `
+        )})`
+      );
     console.log('  ✔ 14 spare parts dibuat');
 
     // ========================================================================
@@ -310,8 +324,8 @@ async function runSeeder() {
         problemDescription:
           'Printer tidak mau nge-print, lampu power nyala tapi tidak ada respon',
         statusService: 'WAITING_CHECK',
-        serviceFee: 0.00,
-        partFee: 0.00,
+        serviceFee: 0.0,
+        partFee: 0.0,
       },
       {
         ticketNumber: 'SR-20260502-0002',
@@ -325,8 +339,8 @@ async function runSeeder() {
         problemDescription:
           'Hasil print bergaris-garis vertikal, sudah cleaning head tetap sama',
         statusService: 'WAITING_CHECK',
-        serviceFee: 0.00,
-        partFee: 0.00,
+        serviceFee: 0.0,
+        partFee: 0.0,
       },
       {
         ticketNumber: 'SR-20260503-0003',
@@ -341,8 +355,8 @@ async function runSeeder() {
         problemDescription:
           'Warna magenta tidak keluar sama sekali, print head diduga clogging',
         statusService: 'CHECK',
-        serviceFee: 0.00,
-        partFee: 0.00,
+        serviceFee: 0.0,
+        partFee: 0.0,
       },
       {
         ticketNumber: 'SR-20260504-0004',
@@ -357,8 +371,8 @@ async function runSeeder() {
         problemDescription:
           'Dot matrix bunyi berisik, carriage macet di posisi tengah',
         statusService: 'CHECK',
-        serviceFee: 0.00,
-        partFee: 0.00,
+        serviceFee: 0.0,
+        partFee: 0.0,
       },
       {
         ticketNumber: 'SR-20260505-0005',
@@ -374,8 +388,8 @@ async function runSeeder() {
         problemDescription:
           'Panel POS printer tidak menyala, power supply diduga rusak',
         statusService: 'AWAITING_PARTS',
-        serviceFee: 0.00,
-        partFee: 280000.00,
+        serviceFee: 0.0,
+        partFee: 280000.0,
       },
       {
         ticketNumber: 'SR-20260506-0006',
@@ -392,8 +406,8 @@ async function runSeeder() {
         problemDescription:
           'M2110 tidak bisa isi ulang tinta, error ink pad full',
         statusService: 'WAITING_APPROVE',
-        serviceFee: 150000.00,
-        partFee: 55000.00,
+        serviceFee: 150000.0,
+        partFee: 55000.0,
       },
       {
         ticketNumber: 'SR-20260508-0007',
@@ -409,8 +423,8 @@ async function runSeeder() {
         approveDate: '2026-05-11',
         problemDescription: 'LX-310 paper jam terus, roller sudah aus',
         statusService: 'SERVICE',
-        serviceFee: 200000.00,
-        partFee: 95000.00,
+        serviceFee: 200000.0,
+        partFee: 95000.0,
       },
       {
         ticketNumber: 'SR-20260509-0008',
@@ -428,8 +442,8 @@ async function runSeeder() {
         problemDescription:
           'L15150 error code 0xF3, carriage motor tidak berfungsi',
         statusService: 'SERVICE',
-        serviceFee: 250000.00,
-        partFee: 275000.00,
+        serviceFee: 250000.0,
+        partFee: 275000.0,
       },
       {
         ticketNumber: 'SR-20260510-0009',
@@ -448,8 +462,8 @@ async function runSeeder() {
         problemDescription:
           'SureColor P907 error "Service Required" waste ink pad full',
         statusService: 'DONE',
-        serviceFee: 0.00,
-        partFee: 0.00,
+        serviceFee: 0.0,
+        partFee: 0.0,
       },
       {
         ticketNumber: 'SR-20260512-0010',
@@ -465,8 +479,8 @@ async function runSeeder() {
           'WF-C579R tidak terdeteksi di jaringan, WiFi module diduga error',
         statusService: 'CANCEL',
         closeDate: '2026-05-14',
-        serviceFee: 0.00,
-        partFee: 0.00,
+        serviceFee: 0.0,
+        partFee: 0.0,
       },
     ]);
     console.log('  ✔ 10 service requests dibuat');
@@ -488,7 +502,7 @@ async function runSeeder() {
         sparePartId: 12,
         partName: 'Panel Board Assy',
         quantity: 1,
-        priceAtAction: 280000.00,
+        priceAtAction: 280000.0,
         status: 'OUT_OF_STOCK',
       },
       {
@@ -496,7 +510,7 @@ async function runSeeder() {
         sparePartId: 11,
         partName: 'Waste Ink Pad / Maintenance Tank',
         quantity: 1,
-        priceAtAction: 55000.00,
+        priceAtAction: 55000.0,
         status: 'IN_STOCK',
       },
       {
@@ -504,7 +518,7 @@ async function runSeeder() {
         sparePartId: 9,
         partName: 'Pickup Roller Assy',
         quantity: 1,
-        priceAtAction: 95000.00,
+        priceAtAction: 95000.0,
         status: 'OUT_OF_STOCK',
       },
       {
@@ -512,7 +526,7 @@ async function runSeeder() {
         sparePartId: 5,
         partName: 'CR Motor (Carriage Motor)',
         quantity: 1,
-        priceAtAction: 275000.00,
+        priceAtAction: 275000.0,
         status: 'IN_STOCK',
       },
     ]);
@@ -608,24 +622,24 @@ async function runSeeder() {
       status: 'REQUESTED',
       requestedBy: 1,
       notes: 'Restock panel board dan pickup roller',
-      totalAmount: 655000.00,
+      totalAmount: 655000.0,
     });
     await db.insert(schema.poItems).values([
       {
         purchaseOrderId: 1,
         sparePartId: 12,
         quantity: 2,
-        unitPrice: 280000.00,
+        unitPrice: 280000.0,
         receivedQty: 0,
-        subtotal: 560000.00,
+        subtotal: 560000.0,
       },
       {
         purchaseOrderId: 1,
         sparePartId: 9,
         quantity: 1,
-        unitPrice: 95000.00,
+        unitPrice: 95000.0,
         receivedQty: 0,
-        subtotal: 95000.00,
+        subtotal: 95000.0,
       },
     ]);
     console.log('  ✔ PO-1: REQUESTED (2 items)');
@@ -638,15 +652,15 @@ async function runSeeder() {
       approvedBy: 1,
       notes: 'CR motor restock',
       orderDate: '2026-05-12',
-      totalAmount: 1375000.00,
+      totalAmount: 1375000.0,
     });
     await db.insert(schema.poItems).values({
       purchaseOrderId: 2,
       sparePartId: 5,
       quantity: 5,
-      unitPrice: 275000.00,
+      unitPrice: 275000.0,
       receivedQty: 0,
-      subtotal: 1375000.00,
+      subtotal: 1375000.0,
     });
     console.log('  ✔ PO-2: ORDERED (1 item)');
 
@@ -658,24 +672,24 @@ async function runSeeder() {
       approvedBy: 1,
       notes: 'Print head + encoder strip restock',
       orderDate: '2026-05-10',
-      totalAmount: 870000.00,
+      totalAmount: 870000.0,
     });
     await db.insert(schema.poItems).values([
       {
         purchaseOrderId: 3,
         sparePartId: 1,
         quantity: 1,
-        unitPrice: 750000.00,
+        unitPrice: 750000.0,
         receivedQty: 0,
-        subtotal: 750000.00,
+        subtotal: 750000.0,
       },
       {
         purchaseOrderId: 3,
         sparePartId: 8,
         quantity: 2,
-        unitPrice: 45000.00,
+        unitPrice: 45000.0,
         receivedQty: 0,
-        subtotal: 90000.00,
+        subtotal: 90000.0,
       },
     ]);
     console.log('  ✔ PO-3: SHIPPED (2 items)');
@@ -690,24 +704,24 @@ async function runSeeder() {
       orderDate: '2026-05-05',
       expectedDate: '2026-05-09',
       receivedDate: '2026-05-09',
-      totalAmount: 2250000.00,
+      totalAmount: 2250000.0,
     });
     await db.insert(schema.poItems).values([
       {
         purchaseOrderId: 4,
         sparePartId: 2,
         quantity: 3,
-        unitPrice: 450000.00,
+        unitPrice: 450000.0,
         receivedQty: 3,
-        subtotal: 1350000.00,
+        subtotal: 1350000.0,
       },
       {
         purchaseOrderId: 4,
         sparePartId: 3,
         quantity: 3,
-        unitPrice: 325000.00,
+        unitPrice: 325000.0,
         receivedQty: 3,
-        subtotal: 975000.00,
+        subtotal: 975000.0,
       },
     ]);
     console.log('  ✔ PO-4: RECEIVED (2 items, fully received)');
@@ -718,15 +732,15 @@ async function runSeeder() {
       status: 'CANCELLED',
       requestedBy: 1,
       notes: 'Dibatalkan - supplier tidak punya stok',
-      totalAmount: 770000.00,
+      totalAmount: 770000.0,
     });
     await db.insert(schema.poItems).values({
       purchaseOrderId: 5,
       sparePartId: 6,
       quantity: 2,
-      unitPrice: 385000.00,
+      unitPrice: 385000.0,
       receivedQty: 0,
-      subtotal: 770000.00,
+      subtotal: 770000.0,
     });
     console.log('  ✔ PO-5: CANCELLED (1 item)');
     console.log(
@@ -743,43 +757,43 @@ async function runSeeder() {
         ticketNumber: 'SR-20260509-0008',
         serviceRequestId: 8,
         clientName: 'PT. Epson Indonesia',
-        serviceFee: 250000.00,
-        partFee: 275000.00,
-        ppn: 66000.00,
-        total: 666000.00,
+        serviceFee: 250000.0,
+        partFee: 275000.0,
+        ppn: 66000.0,
+        total: 666000.0,
         status: 'PAID',
         paymentMethod: 'TRANSFER',
         invoiceDate: '2026-05-14',
         paidDate: '2026-05-14',
-        ppnRate: 11.00,
+        ppnRate: 11.0,
       },
       {
         invoiceNumber: 'INV-20260514-0002',
         ticketNumber: 'SR-20260510-0009',
         serviceRequestId: 9,
         clientName: 'PT. Epson Indonesia',
-        serviceFee: 0.00,
-        partFee: 0.00,
-        ppn: 0.00,
-        total: 0.00,
+        serviceFee: 0.0,
+        partFee: 0.0,
+        ppn: 0.0,
+        total: 0.0,
         status: 'PAID',
         paymentMethod: 'CASH',
         invoiceDate: '2026-05-14',
         paidDate: '2026-05-14',
-        ppnRate: 11.00,
+        ppnRate: 11.0,
       },
       {
         invoiceNumber: 'INV-20260515-0003',
         ticketNumber: 'SR-20260508-0007',
         serviceRequestId: 7,
         clientName: 'SDN Merdeka 01',
-        serviceFee: 200000.00,
-        partFee: 95000.00,
-        ppn: 36300.00,
-        total: 366300.00,
+        serviceFee: 200000.0,
+        partFee: 95000.0,
+        ppn: 36300.0,
+        total: 366300.0,
         status: 'UNPAID',
         invoiceDate: '2026-05-15',
-        ppnRate: 11.00,
+        ppnRate: 11.0,
       },
     ]);
     console.log('  ✔ 3 invoices dibuat');
@@ -791,7 +805,7 @@ async function runSeeder() {
     await db.insert(schema.paymentHistories).values([
       {
         invoiceId: 1,
-        amount: 666000.00,
+        amount: 666000.0,
         paymentMethod: 'TRANSFER',
         paidAt: new Date('2026-05-14T14:00:00'),
         referenceNumber: 'TRF-20260514-001',
@@ -799,7 +813,7 @@ async function runSeeder() {
       },
       {
         invoiceId: 2,
-        amount: 0.00,
+        amount: 0.0,
         paymentMethod: 'CASH',
         paidAt: new Date('2026-05-14T16:00:00'),
         notes: 'Garansi - tidak ada biaya',
@@ -860,7 +874,7 @@ async function runSeeder() {
         expenseNumber: 'EXP-20260501-0001',
         expenseType: 'OPERATIONAL',
         description: 'Sewa tempat bulan Mei 2026',
-        amount: 1500000.00,
+        amount: 1500000.0,
         expenseDate: '2026-05-01',
         category: 'RENT',
         createdBy: 1,
@@ -869,7 +883,7 @@ async function runSeeder() {
         expenseNumber: 'EXP-20260501-0002',
         expenseType: 'OPERATIONAL',
         description: 'Listrik dan air bulan Mei 2026',
-        amount: 500000.00,
+        amount: 500000.0,
         expenseDate: '2026-05-01',
         category: 'UTILITY',
         createdBy: 1,
@@ -879,7 +893,7 @@ async function runSeeder() {
         expenseType: 'PO',
         description: 'PO-20260505-0004: Main Board dan PSU',
         poId: 4,
-        amount: 2250000.00,
+        amount: 2250000.0,
         expenseDate: '2026-05-09',
         category: 'OTHER',
         createdBy: 1,
@@ -916,7 +930,10 @@ async function runSeeder() {
     // ========================================================================
     console.log('📦 Tahap 13B: Part Compatibilities...');
     const norm = (v: string | null | undefined) =>
-      (v ?? '').toLowerCase().replace(/epson/g, '').replace(/[^a-z0-9]/g, '');
+      (v ?? '')
+        .toLowerCase()
+        .replace(/epson/g, '')
+        .replace(/[^a-z0-9]/g, '');
     const seedModels = await db.query.categoryModels.findMany({
       columns: { id: true, name: true },
     });
@@ -975,9 +992,21 @@ async function runSeeder() {
     console.log('📦 Tahap 14: Finance Settings...');
     await db.insert(schema.financeSettings).values([
       { key: 'ppn_rate', value: '11', description: 'PPN rate percentage' },
-      { key: 'ppn_formula', value: 'EXCLUSIVE', description: 'PPN formula EXCLUSIVE/INCLUSIVE' },
-      { key: 'ppn_rounding', value: 'HALF_UP', description: 'PPN rounding HALF_UP/NONE' },
-      { key: 'ppn_inclusive', value: 'false', description: 'PPN inclusive flag' },
+      {
+        key: 'ppn_formula',
+        value: 'EXCLUSIVE',
+        description: 'PPN formula EXCLUSIVE/INCLUSIVE',
+      },
+      {
+        key: 'ppn_rounding',
+        value: 'HALF_UP',
+        description: 'PPN rounding HALF_UP/NONE',
+      },
+      {
+        key: 'ppn_inclusive',
+        value: 'false',
+        description: 'PPN inclusive flag',
+      },
       {
         key: 'ticket_counter',
         value: '10',

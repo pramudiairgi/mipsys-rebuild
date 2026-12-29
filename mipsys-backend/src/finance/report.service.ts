@@ -21,7 +21,10 @@ export class ReportService {
         lte(invoices.paidDate, endDate)
       ),
     });
-    const totalRevenue = revenueData.reduce((s, i) => s + (Number(i.total) || 0), 0);
+    const totalRevenue = revenueData.reduce(
+      (s, i) => s + (Number(i.total) || 0),
+      0
+    );
 
     const expenseData = await this.db.query.expenses.findMany({
       where: and(
@@ -29,7 +32,10 @@ export class ReportService {
         lte(expenses.expenseDate, endDate)
       ),
     });
-    const totalExpenses = expenseData.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const totalExpenses = expenseData.reduce(
+      (s, e) => s + (Number(e.amount) || 0),
+      0
+    );
 
     return {
       period: { startDate, endDate },
@@ -65,7 +71,8 @@ export class ReportService {
       totalInvoices: paidInvoices.length,
       totalDpp,
       totalPpn,
-      ppnRate: paidInvoices.length > 0 ? Number(paidInvoices[0].ppnRate) || 11 : 11,
+      ppnRate:
+        paidInvoices.length > 0 ? Number(paidInvoices[0].ppnRate) || 11 : 11,
     };
   }
 
@@ -93,7 +100,10 @@ export class ReportService {
           lte(invoices.paidDate, endDate)
         ),
       });
-      const revenue = monthRevenue.reduce((s, i) => s + (Number(i.total) || 0), 0);
+      const revenue = monthRevenue.reduce(
+        (s, i) => s + (Number(i.total) || 0),
+        0
+      );
 
       const monthExpenses = await this.db.query.expenses.findMany({
         where: and(
@@ -101,7 +111,10 @@ export class ReportService {
           lte(expenses.expenseDate, endDate)
         ),
       });
-      const expense = monthExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const expense = monthExpenses.reduce(
+        (s, e) => s + (Number(e.amount) || 0),
+        0
+      );
 
       monthlyData.push({ label, revenue, expense, profit: revenue - expense });
     }

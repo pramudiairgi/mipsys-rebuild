@@ -17,13 +17,12 @@ import { CustomersModule } from './customers/customers.module';
 import { StaffModule } from './staff/staff.module';
 import { ReportsModule } from './reports/reports.module';
 import { CompanyProfileModule } from './company-profile/company-profile.module';
+import { SuppliersModule } from './suppliers/suppliers.module';
 
 @Module({
   imports: [
     EventEmitterModule.forRoot(),
-    ThrottlerModule.forRoot([
-      { ttl: 60000, limit: 300 },
-    ]),
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: 300 }]),
     DatabaseModule,
     AuthModule,
     ServiceRequestsModule,
@@ -37,6 +36,7 @@ import { CompanyProfileModule } from './company-profile/company-profile.module';
     StaffModule,
     ReportsModule,
     CompanyProfileModule,
+    SuppliersModule,
   ],
   providers: [
     {

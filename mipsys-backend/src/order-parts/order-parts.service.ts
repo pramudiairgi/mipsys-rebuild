@@ -44,14 +44,25 @@ export class OrderPartsService {
         `Part ID ${dto.sparePartId} tidak ditemukan.`
       );
 
-    let modelName = srModelName;
-    if (modelName === undefined) {
-      const sr = await targetDb.query.serviceRequests.findFirst({
-        where: eq(serviceRequests.id, dto.serviceRequestId),
-        columns: { id: true, modelName: true },
-      });
-      modelName = sr?.modelName ?? null;
+    const sr = await targetDb.query.serviceRequests.findFirst({
+      where: eq(serviceRequests.id, dto.serviceRequestId),
+      columns: { id: true, modelName: true, statusService: true },
+    });
+    if (!sr) {
+      throw new NotFoundException(
+        `Service request ID ${dto.serviceRequestId} tidak ditemukan.`
+      );
     }
+    if (
+      sr.statusService &&
+      ['DONE', 'CLOSED', 'CANCEL'].includes(sr.statusService)
+    ) {
+      throw new BadRequestException(
+        `Tiket berstatus ${sr.statusService} tidak dapat ditambah part.`
+      );
+    }
+
+    const modelName = srModelName === undefined ? sr.modelName : srModelName;
     if (modelName) {
       const check = await this.compatService.check(
         dto.sparePartId,
@@ -71,13 +82,17 @@ export class OrderPartsService {
 
     const priceAtAction = part.price ?? 0;
 
-    const existing = await targetDb.query.orderParts.findFirst({
+    const existingParts = await targetDb.query.orderParts.findMany({
       where: and(
         eq(orderParts.serviceRequestId, dto.serviceRequestId),
         eq(orderParts.sparePartId, dto.sparePartId),
         ne(orderParts.status, 'CANCELLED')
       ),
     });
+
+    // Baris IN_STOCK sudah direservasi/dipotong stoknya: tambahan qty
+    // harus menjadi baris PROPOSED baru, bukan menambah qty lama.
+    const existing = existingParts.find((p) => p.status !== 'IN_STOCK');
 
     if (existing) {
       await targetDb
@@ -96,7 +111,7 @@ export class OrderPartsService {
         partName: part.partName,
         quantity: dto.quantity,
         priceAtAction,
-        status: (status ?? 'IN_STOCK') as OrderPartStatus,
+        status: (status ?? 'PROPOSED') as OrderPartStatus,
       })
       .returning({ id: orderParts.id });
 
@@ -118,9 +133,7 @@ export class OrderPartsService {
   }) {
     const reason = dto.substituteReason?.trim() ?? '';
     if (!reason) {
-      throw new BadRequestException(
-        'Alasan substitusi wajib diisi.',
-      );
+      throw new BadRequestException('Alasan substitusi wajib diisi.');
     }
 
     const sr = await this.db.query.serviceRequests.findFirst({
@@ -129,7 +142,15 @@ export class OrderPartsService {
     });
     if (!sr) {
       throw new NotFoundException(
-        `Service request ID ${dto.serviceRequestId} tidak ditemukan.`,
+        `Service request ID ${dto.serviceRequestId} tidak ditemukan.`
+      );
+    }
+    if (
+      sr.statusService &&
+      ['DONE', 'CLOSED', 'CANCEL'].includes(sr.statusService)
+    ) {
+      throw new BadRequestException(
+        `Tiket berstatus ${sr.statusService} tidak dapat ditambah part.`
       );
     }
 
@@ -138,17 +159,18 @@ export class OrderPartsService {
     });
     if (!part) {
       throw new NotFoundException(
-        `Part ID ${dto.sparePartId} tidak ditemukan.`,
+        `Part ID ${dto.sparePartId} tidak ditemukan.`
       );
     }
 
-    const existing = await this.db.query.orderParts.findFirst({
+    const existingParts = await this.db.query.orderParts.findMany({
       where: and(
         eq(orderParts.serviceRequestId, dto.serviceRequestId),
         eq(orderParts.sparePartId, dto.sparePartId),
-        ne(orderParts.status, 'CANCELLED'),
+        ne(orderParts.status, 'CANCELLED')
       ),
     });
+    const existing = existingParts.find((p) => p.status !== 'IN_STOCK');
 
     if (existing) {
       await this.db
@@ -181,7 +203,7 @@ export class OrderPartsService {
       .returning({ id: orderParts.id });
 
     this.logger.warn(
-      `[SUBSTITUTE] Part "${part.partName}" dipakai untuk model "${sr.modelName}" atas alasan: ${reason}`,
+      `[SUBSTITUTE] Part "${part.partName}" dipakai untuk model "${sr.modelName}" atas alasan: ${reason}`
     );
 
     return {
@@ -201,9 +223,46 @@ export class OrderPartsService {
 
   async removePart(id: number, tx?: DrizzleTx) {
     const targetDb = tx || this.db;
+    const part = await targetDb.query.orderParts.findFirst({
+      where: eq(orderParts.id, id),
+    });
+    if (!part) {
+      throw new NotFoundException(`Part order ID ${id} tidak ditemukan.`);
+    }
+    if (part.status === 'IN_STOCK') {
+      throw new BadRequestException(
+        'Part yang sudah direservasi (IN_STOCK) tidak dapat dihapus.'
+      );
+    }
+    if (part.status === 'CANCELLED') {
+      return { success: true };
+    }
+    if (part.status !== 'PROPOSED' && part.status !== 'OUT_OF_STOCK') {
+      throw new BadRequestException(
+        `Part dengan status ${part.status} tidak dapat dihapus.`
+      );
+    }
+
+    if (part.serviceRequestId != null) {
+      const sr = await targetDb.query.serviceRequests.findFirst({
+        where: eq(serviceRequests.id, part.serviceRequestId),
+        columns: { id: true, statusService: true },
+      });
+      if (!sr) {
+        throw new NotFoundException(
+          `Service request ID ${part.serviceRequestId} tidak ditemukan.`
+        );
+      }
+      if (['DONE', 'CLOSED', 'CANCEL'].includes(sr.statusService ?? '')) {
+        throw new BadRequestException(
+          `Tiket berstatus ${sr.statusService} tidak dapat diubah part-nya.`
+        );
+      }
+    }
+
     await targetDb
       .update(orderParts)
-      .set({ status: 'CANCELLED' })
+      .set({ status: 'CANCELLED', updatedAt: new Date() })
       .where(eq(orderParts.id, id));
     return { success: true };
   }
@@ -212,7 +271,7 @@ export class OrderPartsService {
     const parts = await this.db.query.orderParts.findMany({
       where: and(
         eq(orderParts.serviceRequestId, serviceRequestId),
-        ne(orderParts.status, 'CANCELLED'),
+        ne(orderParts.status, 'CANCELLED')
       ),
     });
 

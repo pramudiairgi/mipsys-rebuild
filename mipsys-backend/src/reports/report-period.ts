@@ -24,12 +24,12 @@ function parseDateOnly(value: string, field: string): Date {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
   if (!match) {
     throw new BadRequestException(
-      `${field} harus berformat YYYY-MM-DD (contoh: 2026-03-01)`,
+      `${field} harus berformat YYYY-MM-DD (contoh: 2026-03-01)`
     );
   }
   const [, y, m, d] = match;
   const parsed = new Date(
-    Date.UTC(Number(y), Number(m) - 1, Number(d), 0, 0, 0, 0),
+    Date.UTC(Number(y), Number(m) - 1, Number(d), 0, 0, 0, 0)
   );
   if (
     Number.isNaN(parsed.getTime()) ||
@@ -55,7 +55,7 @@ function formatId(date: Date): string {
  */
 export function resolvePeriod(
   startDate?: string,
-  endDate?: string,
+  endDate?: string
 ): ResolvedPeriod {
   const hasStart = startDate !== undefined && startDate.trim() !== '';
   const hasEnd = endDate !== undefined && endDate.trim() !== '';
@@ -68,24 +68,20 @@ export function resolvePeriod(
     start = new Date(end.getTime() - 30 * DAY_MS);
   } else {
     if (!hasStart || !hasEnd) {
-      throw new BadRequestException(
-        'startDate dan endDate harus diisi berdua',
-      );
+      throw new BadRequestException('startDate dan endDate harus diisi berdua');
     }
     start = parseDateOnly(startDate, 'startDate');
     end = parseDateOnly(endDate, 'endDate');
   }
 
   if (start.getTime() > end.getTime()) {
-    throw new BadRequestException(
-      'startDate tidak boleh melewati endDate',
-    );
+    throw new BadRequestException('startDate tidak boleh melewati endDate');
   }
 
   const spanDays = Math.round((end.getTime() - start.getTime()) / DAY_MS);
   if (spanDays > MAX_PERIOD_DAYS) {
     throw new BadRequestException(
-      `Rentang periode maksimal ${MAX_PERIOD_DAYS} hari per laporan`,
+      `Rentang periode maksimal ${MAX_PERIOD_DAYS} hari per laporan`
     );
   }
 
@@ -95,11 +91,11 @@ export function resolvePeriod(
 /** Menolak hasil query yang melampaui batas aman export. */
 export function assertRowLimit(
   rowCount: number,
-  max: number = MAX_EXPORT_ROWS,
+  max: number = MAX_EXPORT_ROWS
 ): void {
   if (rowCount > max) {
     throw new BadRequestException(
-      `Data melebihi batas ${max.toLocaleString('id-ID')} baris. Persempit periode atau filter laporan.`,
+      `Data melebihi batas ${max.toLocaleString('id-ID')} baris. Persempit periode atau filter laporan.`
     );
   }
 }

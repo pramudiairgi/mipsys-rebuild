@@ -6,15 +6,10 @@ import {
   Logger,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { eq, and, desc, ilike, inArray, sql } from 'drizzle-orm';
+import { eq, desc, ilike, inArray } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
-import {
-  purchaseOrders,
-  poItems,
-  spareParts,
-  financeSettings,
-} from '../database/schema';
+import { purchaseOrders, poItems, spareParts } from '../database/schema';
 import { CreatePoHeaderDto, CreatePoItemDto } from './dto/create-po-header.dto';
 import { ReceivePoDto } from './dto/receive-po.dto';
 import { StockMovementsService } from '../stock-movements/stock-movements.service';
@@ -24,8 +19,54 @@ import {
   normalizeModelName,
 } from '../inventory/part-compatibility.service';
 import { validatePoTransition, PoStatusType } from './po-state-machine.guard';
+import { DrizzleTx } from '../database/types';
+import { SuppliersService } from '../suppliers/suppliers.service';
+import { PO_NUMBER_PREFIX, nextPoNumber } from './po-number.util';
+import { inventoryConfig } from '../config';
 
 type PoItem = typeof poItems.$inferSelect;
+
+export function poItemModelMatchesPart(
+  itemModelName: string | null | undefined,
+  partModelName: string | null | undefined
+): boolean {
+  if (!itemModelName?.trim()) return true;
+  return (
+    normalizeModelName(itemModelName) === normalizeModelName(partModelName)
+  );
+}
+
+/**
+ * PO DRAFT hanya boleh diajukan ke approval bila seluruh item memiliki harga
+ * satuan > 0 dan total PO > 0. Dipisah agar aturan ini mudah diuji dan pesan
+ * error konsisten antara API dan UI.
+ */
+export function validatePoRequestable(
+  items: Array<{ partName?: string | null; unitPrice: number | string | null }>,
+  totalAmount: number | string | null | undefined
+): void {
+  if (!items || items.length === 0) {
+    throw new BadRequestException(
+      'PO tidak dapat diajukan karena belum memiliki item.'
+    );
+  }
+  const zeroPriceItems = items.filter(
+    (item) => !(Number(item.unitPrice ?? 0) > 0)
+  );
+  if (zeroPriceItems.length > 0) {
+    const names = zeroPriceItems
+      .map((item) => item.partName?.trim() || 'tanpa nama')
+      .join(', ');
+    throw new BadRequestException(
+      `PO tidak dapat diajukan karena harga satuan item berikut masih 0: ${names}. Isi harga satuan terlebih dahulu.`
+    );
+  }
+  if (!(Number(totalAmount ?? 0) > 0)) {
+    throw new BadRequestException(
+      'PO tidak dapat diajukan karena total PO masih 0. Isi harga item terlebih dahulu.'
+    );
+  }
+}
 
 @Injectable()
 export class PurchaseOrdersService {
@@ -36,7 +77,8 @@ export class PurchaseOrdersService {
     private stockMovementsService: StockMovementsService,
     private poItemsService: PoItemsService,
     private compatService: PartCompatibilityService,
-    private eventEmitter: EventEmitter2
+    private eventEmitter: EventEmitter2,
+    private suppliersService: SuppliersService
   ) {}
 
   validateTransition(current: PoStatusType, next: PoStatusType) {
@@ -121,15 +163,53 @@ export class PurchaseOrdersService {
     return Array.from(map.values());
   }
 
-  async create(dto: CreatePoHeaderDto) {
+  private async validateItems(
+    tx: DrizzleTx,
+    items: CreatePoItemDto[]
+  ): Promise<void> {
+    const partIds = [
+      ...new Set(
+        items
+          .map((item) => item.sparePartId)
+          .filter((id): id is number => typeof id === 'number')
+      ),
+    ];
+    if (partIds.length === 0) return;
+
+    const parts = await tx.query.spareParts.findMany({
+      where: inArray(spareParts.id, partIds),
+      columns: { id: true, partName: true, modelName: true },
+    });
+    const partsById = new Map(parts.map((part) => [part.id, part]));
+
+    for (const item of items) {
+      if (!item.sparePartId) continue;
+      const part = partsById.get(item.sparePartId);
+      if (!part) {
+        throw new BadRequestException(
+          `Part ID ${item.sparePartId} tidak ditemukan.`
+        );
+      }
+      if (!poItemModelMatchesPart(item.modelName, part.modelName)) {
+        throw new BadRequestException(
+          `Item "${item.partName || part.partName}" memakai part master dengan model "${part.modelName}", tidak cocok dengan model yang dipilih "${item.modelName}". Pilih part lain atau buat part baru.`
+        );
+      }
+    }
+  }
+
+  async create(dto: CreatePoHeaderDto, requestedBy?: number) {
     dto.items = this.mergeDuplicateItems(dto.items);
+    const supplier = await this.suppliersService.resolveForPo(dto);
 
     return this.db.transaction(async (tx) => {
       if (!dto.items || dto.items.length === 0) {
         throw new BadRequestException('PO harus memiliki minimal 1 item');
       }
 
-      const poNumber = await this.generatePoNumber();
+      await this.validateItems(tx, dto.items);
+
+      const poNumber = await nextPoNumber(tx, PO_NUMBER_PREFIX);
       let totalAmount = 0;
 
       for (const item of dto.items) {
@@ -140,9 +220,9 @@ export class PurchaseOrdersService {
         .insert(purchaseOrders)
         .values({
           poNumber,
-          supplierName: dto.supplierName?.trim() || 'EPSON',
+          supplierName: supplier.name,
           status: 'DRAFT',
-          requestedBy: dto.requestedBy,
+          requestedBy: requestedBy ?? null,
           notes: dto.notes?.trim() ?? null,
           totalAmount,
         })
@@ -163,7 +243,11 @@ export class PurchaseOrdersService {
       throw new BadRequestException('Hanya PO status DRAFT yang bisa diedit.');
     }
 
+    const supplier = await this.suppliersService.resolveForPo(dto);
+
     return this.db.transaction(async (tx) => {
+      await this.validateItems(tx, dto.items);
+
       let totalAmount = 0;
       for (const item of dto.items) {
         totalAmount += item.quantity * item.unitPrice;
@@ -172,8 +256,10 @@ export class PurchaseOrdersService {
       await tx
         .update(purchaseOrders)
         .set({
-          supplierName: dto.supplierName?.trim() || 'EPSON',
-          notes: dto.notes?.trim() ?? null,
+          supplierName: supplier.name,
+          ...(dto.notes !== undefined
+            ? { notes: dto.notes?.trim() || null }
+            : {}),
           totalAmount,
           updatedAt: new Date(),
         })
@@ -195,6 +281,10 @@ export class PurchaseOrdersService {
     const currentStatus = po.status as PoStatusType;
 
     this.validateTransition(currentStatus, newStatus);
+
+    if (currentStatus === 'DRAFT' && newStatus === 'REQUESTED') {
+      validatePoRequestable(po.items ?? [], po.totalAmount);
+    }
 
     const updates: Record<string, unknown> = {
       status: newStatus,
@@ -240,7 +330,24 @@ export class PurchaseOrdersService {
             `Item ID ${receiveItem.poItemId} tidak ditemukan.`
           );
 
-        let sparePartId = poItem.sparePartId!;
+        let sparePartId: number | null = poItem.sparePartId ?? null;
+
+        if (sparePartId) {
+          const linkedPart = await tx.query.spareParts.findFirst({
+            where: eq(spareParts.id, sparePartId),
+            columns: { id: true, partName: true, modelName: true },
+          });
+          if (!linkedPart) {
+            throw new BadRequestException(
+              `Part ID ${sparePartId} untuk item "${poItem.partName || `#${poItem.id}`}" tidak ditemukan.`
+            );
+          }
+          if (!poItemModelMatchesPart(poItem.modelName, linkedPart.modelName)) {
+            throw new BadRequestException(
+              `Model item "${poItem.partName || linkedPart.partName}" (${poItem.modelName}) tidak cocok dengan model part master (${linkedPart.modelName}). Perbaiki PO terlebih dahulu.`
+            );
+          }
+        }
 
         if (!sparePartId) {
           const partName = poItem.partName || `PO Item #${poItem.id}`;
@@ -249,12 +356,9 @@ export class PurchaseOrdersService {
             where: ilike(spareParts.partName, partName.trim()),
             limit: 20,
           });
-          const wantModel = normalizeModelName(poItem.modelName);
           const existingPart =
-            candidates.find(
-              (c) =>
-                !poItem.modelName ||
-                normalizeModelName(c.modelName) === wantModel
+            candidates.find((c) =>
+              poItemModelMatchesPart(poItem.modelName, c.modelName)
             ) ?? null;
 
           if (existingPart) {
@@ -284,7 +388,7 @@ export class PurchaseOrdersService {
                 partName,
                 modelName: poItem.modelName || null,
                 stock: 0,
-                minStock: 5,
+                minStock: inventoryConfig.defaultMinStock,
                 price: poItem.unitPrice,
               })
               .returning({ id: spareParts.id });
@@ -397,30 +501,6 @@ export class PurchaseOrdersService {
     }
 
     return result;
-  }
-
-  private async generatePoNumber(): Promise<string> {
-    const prefix = 'PO';
-    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    const counterKey = `po_counter_${dateStr}`;
-
-    const [row] = await this.db
-      .insert(financeSettings)
-      .values({
-        key: counterKey,
-        value: '1',
-        description: `PO counter for ${dateStr}`,
-      })
-      .onConflictDoUpdate({
-        target: financeSettings.key,
-        set: {
-          value: sql`CAST(CAST(${financeSettings.value} AS INTEGER) + 1 AS TEXT)`,
-        },
-      })
-      .returning({ value: financeSettings.value });
-    const counter = row ? parseInt(row.value, 10) : 1;
-
-    return `${prefix}-${dateStr}-${String(counter).padStart(4, '0')}`;
   }
 }
 

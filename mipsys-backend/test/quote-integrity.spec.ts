@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { ServiceRequestService } from '../src/service-requests/service-requests.service';
+import { validateSrTransition } from '../src/service-requests/sr-state-machine.guard';
 
 /**
  * Integritas penawaran saat status WAITING_APPROVE.
@@ -94,24 +95,40 @@ function buildHarness(options: {
   serviceFee?: number;
   stockByPart?: Record<number, number>;
   compatible?: boolean;
+  srStatus?: string;
 }) {
   const parts = options.parts.map((p) => ({ ...p }));
   const stock = { ...(options.stockByPart ?? {}) };
   const reserved: { sparePartId: number; quantity: number }[] = [];
+  const emitted: {
+    sparePartId: number;
+    newStock: number;
+    performedBy?: number | null;
+    srTicketNumber?: string;
+  }[] = [];
   const updates: Record<string, unknown>[] = [];
   const activities: { action: string; description: string }[] = [];
 
   const sr: any = {
     id: 77,
     ticketNumber: TICKET,
-    statusService: 'WAITING_APPROVE',
+    statusService: options.srStatus ?? 'WAITING_APPROVE',
     modelName: 'Epson L3210',
     serviceFee: options.serviceFee ?? 200000,
     partFee: options.snapshotPartFee,
     spDate: null,
   };
 
+  const lockChain = {
+    from: jest.fn().mockReturnValue({
+      where: jest.fn().mockReturnValue({
+        for: jest.fn().mockResolvedValue([sr]),
+      }),
+    }),
+  };
+
   const tx: any = {
+    select: jest.fn().mockReturnValue(lockChain),
     query: {
       serviceRequests: { findFirst: jest.fn().mockResolvedValue(sr) },
       orderParts: {
@@ -147,8 +164,34 @@ function buildHarness(options: {
     {
       reserveStock: jest.fn(
         async (sparePartId: number, quantity: number) => {
+          if (
+            stock[sparePartId] == null ||
+            quantity > stock[sparePartId] ||
+            stock[sparePartId] <= 0
+          ) {
+            throw new BadRequestException(
+              `Stok part ${sparePartId} tidak mencukupi`,
+            );
+          }
+          stock[sparePartId] -= quantity;
           reserved.push({ sparePartId, quantity });
-          return { success: true, newStock: stock[sparePartId] - quantity };
+          const newStock = stock[sparePartId];
+          return {
+            success: true,
+            newStock,
+            sparePartId,
+            needsAutoPo: newStock < 1,
+          };
+        },
+      ),
+      emitStockLevelChanged: jest.fn(
+        (event: {
+          sparePartId: number;
+          newStock: number;
+          performedBy?: number | null;
+          srTicketNumber?: string;
+        }) => {
+          emitted.push(event);
         },
       ),
     },
@@ -168,7 +211,11 @@ function buildHarness(options: {
       ),
     },
     { getStats: jest.fn() },
-    { validate: jest.fn() },
+    {
+      validate: jest.fn((from: any, to: any) =>
+        validateSrTransition(from, to),
+      ),
+    },
     {
       check: jest.fn().mockResolvedValue({
         ok: options.compatible ?? true,
@@ -178,7 +225,7 @@ function buildHarness(options: {
     },
   );
 
-  return { parts, stock, reserved, updates, activities, sr, service };
+  return { parts, stock, reserved, emitted, updates, activities, sr, service };
 }
 
 describe('approveQuote menjaga integritas penawaran', () => {
@@ -208,10 +255,10 @@ describe('approveQuote menjaga integritas penawaran', () => {
     });
 
     await expect(
-      service.approveQuote(TICKET, { performedBy: 1 } as any),
+      service.approveQuote(TICKET, 1),
     ).rejects.toThrow(BadRequestException);
     await expect(
-      service.approveQuote(TICKET, { performedBy: 1 } as any),
+      service.approveQuote(TICKET, 1),
     ).rejects.toThrow(/berubah setelah penawaran disimpan/i);
     expect(reserved).toHaveLength(0);
   });
@@ -240,7 +287,7 @@ describe('approveQuote menjaga integritas penawaran', () => {
       ],
     });
 
-    const result = await service.approveQuote(TICKET, { performedBy: 1 } as any);
+    const result = await service.approveQuote(TICKET, 1);
 
     expect(result.success).toBe(true);
     expect(result.newStatus).toBe('SERVICE');
@@ -273,15 +320,14 @@ describe('approveQuote menjaga integritas penawaran', () => {
       ],
     });
 
-    const result = await service.approveQuote(TICKET, { performedBy: 1 } as any);
+    const result = await service.approveQuote(TICKET, 1);
 
     expect(result.success).toBe(true);
     expect(result.partFee).toBe(835000);
     expect(reserved).toHaveLength(2);
   });
 
-  it('memproses part non-PROPOSED (IN_STOCK) agar tidak ditagih tanpa potong stok', async () => {
-    // Part IN_STOCK muncul bila ditambahkan lewat API langsung, bukan diagnosa.
+  it('tidak memotong ulang part IN_STOCK saat approval ulang', async () => {
     const { service, reserved } = buildHarness({
       snapshotPartFee: 835000,
       stockByPart: { 1: 8, 4: 12 },
@@ -305,12 +351,52 @@ describe('approveQuote menjaga integritas penawaran', () => {
       ],
     });
 
-    const result = await service.approveQuote(TICKET, { performedBy: 1 } as any);
+    const result = await service.approveQuote(TICKET, 1);
 
-    // IN_STOCK ikut diproses: dua part direservasi, fee mencakup keduanya.
-    expect(result.partsProcessed).toBe(2);
+    // Hanya part yang belum direservasi yang dipotong stoknya.
+    expect(result.partsProcessed).toBe(1);
+    expect(result.reservedCount).toBe(1);
     expect(result.partFee).toBe(835000);
-    expect(reserved.map((r) => r.sparePartId)).toEqual([1, 4]);
+    expect(reserved.map((r) => r.sparePartId)).toEqual([1]);
+  });
+
+  it('mereservasi part yang tersedia walau part lain stoknya kurang (parsial)', async () => {
+    const { service, reserved, updates } = buildHarness({
+      snapshotPartFee: 835000,
+      stockByPart: { 1: 8, 4: 0 },
+      parts: [
+        {
+          id: 1,
+          sparePartId: 1,
+          partName: 'Print Head',
+          quantity: 1,
+          priceAtAction: 750000,
+          status: 'PROPOSED',
+        },
+        {
+          id: 2,
+          sparePartId: 4,
+          partName: 'Damper',
+          quantity: 1,
+          priceAtAction: 85000,
+          status: 'PROPOSED',
+        },
+      ],
+    });
+
+    const result = await service.approveQuote(TICKET, 1);
+
+    expect(result.newStatus).toBe('AWAITING_PARTS');
+    expect(result.allInStock).toBe(false);
+    expect(result.reservedCount).toBe(1);
+    expect(result.awaitingCount).toBe(1);
+    expect(reserved.map((r) => r.sparePartId)).toEqual([1]);
+    expect(updates).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ status: 'IN_STOCK' }),
+        expect.objectContaining({ status: 'OUT_OF_STOCK' }),
+      ]),
+    );
   });
 
   it('mengabaikan part CANCELLED saat menghitung fee dan reservasi', async () => {
@@ -337,10 +423,39 @@ describe('approveQuote menjaga integritas penawaran', () => {
       ],
     });
 
-    const result = await service.approveQuote(TICKET, { performedBy: 1 } as any);
+    const result = await service.approveQuote(TICKET, 1);
 
     expect(result.partFee).toBe(750000);
     expect(reserved).toHaveLength(1);
+  });
+
+  it('memancarkan event auto-PO setelah transaksi approve selesai', async () => {
+    const { service, emitted } = buildHarness({
+      snapshotPartFee: 750000,
+      stockByPart: { 1: 1 },
+      parts: [
+        {
+          id: 1,
+          sparePartId: 1,
+          partName: 'Print Head',
+          quantity: 1,
+          priceAtAction: 750000,
+          status: 'PROPOSED',
+        },
+      ],
+    });
+
+    const result = await service.approveQuote(TICKET, 1);
+
+    expect(result.newStatus).toBe('SERVICE');
+    expect(emitted).toEqual([
+      {
+        sparePartId: 1,
+        newStock: 0,
+        performedBy: 1,
+        srTicketNumber: TICKET,
+      },
+    ]);
   });
 
   it('menolak when semua part dibatalkan (snapshot tidak lagi cocok)', async () => {
@@ -367,7 +482,7 @@ describe('approveQuote menjaga integritas penawaran', () => {
     });
 
     await expect(
-      service.approveQuote(TICKET, { performedBy: 1 } as any),
+      service.approveQuote(TICKET, 1),
     ).rejects.toThrow(BadRequestException);
   });
 });

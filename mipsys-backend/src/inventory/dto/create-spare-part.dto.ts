@@ -6,7 +6,6 @@ import {
   IsNumber,
   IsBoolean,
   IsArray,
-  ArrayMinSize,
   Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -18,7 +17,10 @@ export class CreateSparePartDto {
   @IsNotEmpty({ message: 'Part Code wajib diisi' })
   partCode!: string;
 
-  @ApiProperty({ example: 'Head Printer Epson L3210', description: 'Nama sparepart' })
+  @ApiProperty({
+    example: 'Head Printer Epson L3210',
+    description: 'Nama sparepart',
+  })
   @IsString()
   @IsNotEmpty({ message: 'Nama sparepart wajib diisi' })
   partName!: string;
@@ -38,6 +40,33 @@ export class CreateSparePartDto {
   @Min(0)
   @IsOptional()
   stock: number = 0;
+
+  @ApiPropertyOptional({
+    example: 5,
+    description: 'Ambang stok menipis. Kosongkan untuk memakai default global.',
+  })
+  @IsInt({ message: 'Min stok harus berupa angka bulat' })
+  @Min(0)
+  @IsOptional()
+  minStock?: number;
+
+  @ApiPropertyOptional({
+    example: 5,
+    description: 'Qty reorder saat auto-PO. Null untuk memakai default global.',
+  })
+  @IsInt({ message: 'Qty reorder harus berupa angka bulat' })
+  @Min(1)
+  @IsOptional()
+  reorderQty?: number | null;
+
+  @ApiPropertyOptional({
+    example: 1,
+    description: 'ID supplier utama untuk part ini',
+  })
+  @IsInt({ message: 'Supplier ID harus berupa angka bulat' })
+  @Min(1)
+  @IsOptional()
+  preferredSupplierId?: number | null;
 
   @ApiProperty({ example: 150000, description: 'Harga satuan IDR' })
   @IsNumber({}, { message: 'Harga harus berupa angka' })

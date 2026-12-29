@@ -21,7 +21,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const secret = process.env.JWT_SECRET;
     if (!secret || secret.length < 32) {
       throw new Error(
-        'JWT_SECRET wajib diisi (min 32 karakter). Set di .env, jangan pakai default.',
+        'JWT_SECRET wajib diisi (min 32 karakter). Set di .env, jangan pakai default.'
       );
     }
     super({

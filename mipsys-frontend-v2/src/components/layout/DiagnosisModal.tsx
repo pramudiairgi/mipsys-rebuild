@@ -195,7 +195,6 @@ export function DiagnosisModal({
           sparePartId: p.sparePartId,
           quantity: p.quantity,
         })),
-        performedBy: user?.staffId,
       });
 
       toast.success(

@@ -1,10 +1,23 @@
 import { Injectable, Inject, NotFoundException, Logger } from '@nestjs/common';
-import { eq, like, ilike, or, desc, and, sql, lt, gt, SQL, inArray } from 'drizzle-orm';
+import {
+  eq,
+  like,
+  ilike,
+  or,
+  desc,
+  and,
+  sql,
+  lt,
+  gt,
+  SQL,
+  inArray,
+} from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
 import { spareParts, categoryModels } from '../database/schema';
 import { likePattern } from '../common/utils/escape-like';
 import { normalizeModelName } from './part-compatibility.service';
+import { withStockStatus } from './inventory-policy.service';
 
 @Injectable()
 export class InventoryReadService {
@@ -53,10 +66,12 @@ export class InventoryReadService {
       list.push(row.modelName);
       byPart.set(row.sparePartId, list);
     }
-    return parts.map((p) => ({
-      ...p,
-      compatibleModels: byPart.get(p.id) ?? [],
-    }));
+    return parts.map((p) =>
+      withStockStatus({
+        ...p,
+        compatibleModels: byPart.get(p.id) ?? [],
+      })
+    );
   }
 
   async getAll(params?: { search?: string; page?: number; limit?: number }) {
@@ -91,7 +106,7 @@ export class InventoryReadService {
 
     const total = Number(count);
     return {
-      data,
+      data: data.map((part) => withStockStatus(part)),
       meta: {
         total,
         page,
@@ -117,7 +132,12 @@ export class InventoryReadService {
     }
 
     if (filters?.status === 'ok') {
-      conditions.push(sql`${spareParts.stock} >= ${spareParts.minStock}`);
+      conditions.push(
+        and(
+          gt(spareParts.stock, 0),
+          sql`${spareParts.stock} >= ${spareParts.minStock}`
+        )!
+      );
     } else if (filters?.status === 'low') {
       const lowCondition = and(
         gt(spareParts.stock, 0),
@@ -128,10 +148,11 @@ export class InventoryReadService {
       conditions.push(eq(spareParts.stock, 0));
     }
 
-    return this.db.query.spareParts.findMany({
+    const parts = await this.db.query.spareParts.findMany({
       where: conditions.length > 0 ? and(...conditions) : undefined,
       orderBy: [desc(spareParts.partCode)],
     });
+    return parts.map((part) => withStockStatus(part));
   }
 
   async getPartById(id: number) {
@@ -139,7 +160,7 @@ export class InventoryReadService {
       where: eq(spareParts.id, id),
     });
     if (!part) throw new NotFoundException(`Part ID ${id} tidak ditemukan.`);
-    return part;
+    return withStockStatus(part);
   }
 
   async searchPartsForModel(query: string, srModelName?: string) {
@@ -149,12 +170,9 @@ export class InventoryReadService {
       return parts.map((p) => ({ ...p, compatible: null as boolean | null }));
     }
     return parts.map((p) => {
-      const compat = p as typeof p & {
-        compatibleModels: string[];
-        isUniversal?: boolean | null;
-      };
+      const compat = p;
       if (compat.isUniversal) {
-        return { ...p, compatible: true as boolean | null };
+        return { ...p, compatible: true };
       }
       const ok = (compat.compatibleModels ?? []).some(
         (m) =>
@@ -162,7 +180,7 @@ export class InventoryReadService {
           normalizeModelName(m).includes(needle) ||
           needle.includes(normalizeModelName(m))
       );
-      return { ...p, compatible: ok as boolean | null };
+      return { ...p, compatible: ok };
     });
   }
 
@@ -180,10 +198,14 @@ export class InventoryReadService {
   }
 
   async getLowStockAlert() {
-    return this.db.query.spareParts.findMany({
-      where: lt(spareParts.stock, spareParts.minStock),
+    const parts = await this.db.query.spareParts.findMany({
+      where: or(
+        eq(spareParts.stock, 0),
+        lt(spareParts.stock, spareParts.minStock)
+      ),
       orderBy: [desc(spareParts.stock)],
     });
+    return parts.map((part) => withStockStatus(part));
   }
 
   async findByPartNameAndModel(partName: string, modelName?: string) {

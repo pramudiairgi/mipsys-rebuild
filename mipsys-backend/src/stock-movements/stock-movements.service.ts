@@ -77,8 +77,8 @@ export class StockMovementsService {
       .where(
         and(
           eq(spareParts.id, sparePartId),
-          sql`${spareParts.stock} + ${quantity} >= 0`,
-        ),
+          sql`${spareParts.stock} + ${quantity} >= 0`
+        )
       )
       .returning({ id: spareParts.id, stock: spareParts.stock });
 
@@ -89,10 +89,12 @@ export class StockMovementsService {
         .where(eq(spareParts.id, sparePartId))
         .limit(1);
       if (!current) {
-        throw new BadRequestException(`Part ID ${sparePartId} tidak ditemukan.`);
+        throw new BadRequestException(
+          `Part ID ${sparePartId} tidak ditemukan.`
+        );
       }
       throw new BadRequestException(
-        `Stok tidak mencukupi. Tersedia: ${current.stock}, dibutuhkan: ${Math.abs(quantity)}`,
+        `Stok tidak mencukupi. Tersedia: ${current.stock}, dibutuhkan: ${Math.abs(quantity)}`
       );
     }
   }

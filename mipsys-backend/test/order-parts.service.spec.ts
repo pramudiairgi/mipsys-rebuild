@@ -144,7 +144,12 @@ describe('OrderPartsService', () => {
   });
 
   describe('removePart', () => {
-    it('should delete an order part', async () => {
+    it('should cancel a proposed order part', async () => {
+      mockDb.query.orderParts.findFirst.mockResolvedValue({
+        id: 1,
+        serviceRequestId: 1,
+        status: 'PROPOSED',
+      });
       await service.removePart(1);
       expect(mockDb.update).toHaveBeenCalled();
     });

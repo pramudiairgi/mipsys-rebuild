@@ -36,11 +36,14 @@ export interface AgeingRow {
 const DAY_MS = 86400000;
 
 /** Umur tagihan dalam hari penuh, tidak pernah negatif. */
-export function countDaysOverdue(invoiceDate: string | Date, asOf: Date): number {
+export function countDaysOverdue(
+  invoiceDate: string | Date,
+  asOf: Date
+): number {
   const due = invoiceDate instanceof Date ? invoiceDate : new Date(invoiceDate);
   if (Number.isNaN(due.getTime())) return 0;
   const reference = new Date(
-    Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate()),
+    Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate())
   );
   const days = Math.floor((reference.getTime() - due.getTime()) / DAY_MS);
   return days < 0 ? 0 : days;
@@ -50,7 +53,7 @@ function bucketFor(days: number): AgeingBucket {
   return (
     AGEING_BUCKETS.find(
       (bucket) =>
-        days >= bucket.min && (bucket.max === null || days <= bucket.max),
+        days >= bucket.min && (bucket.max === null || days <= bucket.max)
     ) ?? AGEING_BUCKETS[AGEING_BUCKETS.length - 1]
   );
 }
@@ -68,7 +71,7 @@ function toAmount(value: number | string | null | undefined): number {
  */
 export function buildAgeingRows(
   invoices: AgeingSource[],
-  asOf: Date,
+  asOf: Date
 ): AgeingRow[] {
   const grouped = new Map<string, AgeingRow>();
 

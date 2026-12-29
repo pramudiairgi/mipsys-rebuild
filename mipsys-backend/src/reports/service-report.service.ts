@@ -51,7 +51,7 @@ export interface ModelPopularity {
 @Injectable()
 export class ServiceReportService {
   constructor(
-    @Inject('DB_CONNECTION') private db: NodePgDatabase<typeof schema>,
+    @Inject('DB_CONNECTION') private db: NodePgDatabase<typeof schema>
   ) {}
 
   private bounds(startDate?: string, endDate?: string) {
@@ -63,14 +63,14 @@ export class ServiceReportService {
       where: and(
         gte(serviceRequests.incomingDate, start),
         lte(serviceRequests.incomingDate, end),
-        isNull(serviceRequests.deletedAt),
+        isNull(serviceRequests.deletedAt)
       ),
     };
   }
 
   async getSummary(
     startDate?: string,
-    endDate?: string,
+    endDate?: string
   ): Promise<ServiceSummary> {
     const { period, where } = this.bounds(startDate, endDate);
 
@@ -109,7 +109,7 @@ export class ServiceReportService {
 
   async getTechnicianPerformance(
     startDate?: string,
-    endDate?: string,
+    endDate?: string
   ): Promise<TechnicianPerformance[]> {
     const { where } = this.bounds(startDate, endDate);
 
@@ -141,7 +141,7 @@ export class ServiceReportService {
 
   async getModelPopularity(
     startDate?: string,
-    endDate?: string,
+    endDate?: string
   ): Promise<ModelPopularity[]> {
     const { where } = this.bounds(startDate, endDate);
 
@@ -164,10 +164,10 @@ export class ServiceReportService {
   async exportSummaryXlsx(
     startDate?: string,
     endDate?: string,
-    printedBy?: string,
+    printedBy?: string
   ): Promise<Buffer> {
     const { period, where } = this.bounds(startDate, endDate);
-    const company = await loadCompanyProfile(this.db as any);
+    const company = await loadCompanyProfile(this.db);
 
     const rows = await this.db
       .select({
@@ -244,10 +244,10 @@ export class ServiceReportService {
   async exportTechnicianXlsx(
     startDate?: string,
     endDate?: string,
-    printedBy?: string,
+    printedBy?: string
   ): Promise<Buffer> {
     const { period } = this.bounds(startDate, endDate);
-    const company = await loadCompanyProfile(this.db as any);
+    const company = await loadCompanyProfile(this.db);
     const data = await this.getTechnicianPerformance(startDate, endDate);
     assertRowLimit(data.length);
 
@@ -305,10 +305,10 @@ export class ServiceReportService {
   async exportModelXlsx(
     startDate?: string,
     endDate?: string,
-    printedBy?: string,
+    printedBy?: string
   ): Promise<Buffer> {
     const { period } = this.bounds(startDate, endDate);
-    const company = await loadCompanyProfile(this.db as any);
+    const company = await loadCompanyProfile(this.db);
     const data = await this.getModelPopularity(startDate, endDate);
     assertRowLimit(data.length);
 

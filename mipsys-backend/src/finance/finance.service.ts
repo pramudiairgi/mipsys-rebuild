@@ -149,13 +149,13 @@ export class FinanceService {
     }
     if (Number(dto.amount) !== Number(invoice.total)) {
       throw new BadRequestException(
-        `Jumlah bayar harus sama dengan total tagihan Rp ${Number(invoice.total).toLocaleString('id-ID')}.`,
+        `Jumlah bayar harus sama dengan total tagihan Rp ${Number(invoice.total).toLocaleString('id-ID')}.`
       );
     }
 
     return this.db.transaction(async (tx) => {
       await tx.execute(
-        sql`SELECT id FROM invoices WHERE id = ${id} FOR UPDATE`,
+        sql`SELECT id FROM invoices WHERE id = ${id} FOR UPDATE`
       );
       const locked = await tx.query.invoices.findFirst({
         where: eq(invoices.id, id),
@@ -331,7 +331,7 @@ export class FinanceService {
     };
 
     // Kop Surat — dari master company_profiles
-    const kop = await loadCompanyHeader(this.db as any);
+    const kop = await loadCompanyHeader(this.db);
     const kopText = {
       name: kop.name,
       address: kop.address,
@@ -361,7 +361,7 @@ export class FinanceService {
       const span = Math.max(
         excelColumnsForPixels(logoWidthPx + 12),
         2,
-        kopTextEnd - 1,
+        kopTextEnd - 1
       );
       // Satu merge saja untuk area logo; merge per kolom lalu digabung
       // lagi akan saling tumpang tindih dan ditolak ExcelJS.
@@ -381,7 +381,7 @@ export class FinanceService {
     const kopTextColumn = kopHasLogo
       ? Math.min(
           Math.max(excelColumnsForPixels(logoWidthPx + 12), 2),
-          kopTextEnd - 1,
+          kopTextEnd - 1
         )
       : 1;
 
@@ -607,7 +607,7 @@ export class FinanceService {
       serviceFee,
       partFee,
       ppn,
-      `PPN ${ppnRate}%`,
+      `PPN ${ppnRate}%`
     );
 
     summaryData.forEach((s) => {
@@ -772,7 +772,7 @@ export class FinanceService {
     const pdfTableRows = buildTableLines(partLines);
 
     // Profil diambil di luar promise builder agar tetap bisa di-await.
-    const pdfKop = await loadCompanyHeader(this.db as any);
+    const pdfKop = await loadCompanyHeader(this.db);
 
     return new Promise((resolve, reject) => {
       const doc = new PDFDocument({ size: 'A4', margin: 50 });
@@ -793,10 +793,14 @@ export class FinanceService {
         areaWidth: KOP_WIDTH,
         titleWidth: 175,
         measure: (t, f, size) =>
-          doc.font(f === 'bold' ? 'Helvetica-Bold' : 'Helvetica').fontSize(size)
+          doc
+            .font(f === 'bold' ? 'Helvetica-Bold' : 'Helvetica')
+            .fontSize(size)
             .widthOfString(t),
         measureHeight: (t, f, size, width) =>
-          doc.font(f === 'bold' ? 'Helvetica-Bold' : 'Helvetica').fontSize(size)
+          doc
+            .font(f === 'bold' ? 'Helvetica-Bold' : 'Helvetica')
+            .fontSize(size)
             .heightOfString(t, { width }),
       });
 
@@ -806,7 +810,7 @@ export class FinanceService {
           Buffer.from(pdfKop.logo!.base64, 'base64'),
           kop.logo.x,
           kop.logo.y,
-          { fit: [kop.logo.width, kop.logo.height] },
+          { fit: [kop.logo.width, kop.logo.height] }
         );
       }
       for (const line of kop.lines) {
@@ -837,7 +841,10 @@ export class FinanceService {
 
       // Garis bawah kop mengikuti tinggi isi sebenarnya.
       doc.strokeColor('#D6D3D1').lineWidth(1.5);
-      doc.moveTo(PAGE_LEFT, kop.bottomY).lineTo(PAGE_LEFT + KOP_WIDTH, kop.bottomY).stroke();
+      doc
+        .moveTo(PAGE_LEFT, kop.bottomY)
+        .lineTo(PAGE_LEFT + KOP_WIDTH, kop.bottomY)
+        .stroke();
 
       let y = kop.bottomY + 10;
 
@@ -894,7 +901,9 @@ export class FinanceService {
       doc.rect(PAGE_LEFT, y, KOP_WIDTH, 20).fill('#F5F5F4');
       doc.font('Helvetica-Bold').fontSize(8).fillColor('#78716C');
       doc.text('No', colNo, y + 6, { width: 20, align: 'center' });
-      doc.text('Item Pekerjaan / Sparepart', colItem, y + 6, { width: itemWidth });
+      doc.text('Item Pekerjaan / Sparepart', colItem, y + 6, {
+        width: itemWidth,
+      });
       doc.text('Qty', colQty, y + 6, { width: 35, align: 'center' });
       doc.text('Harga Satuan', colHarga, y + 6, { width: 90, align: 'right' });
       doc.text('Jumlah', colJml, y + 6, { width: 90, align: 'right' });
@@ -902,7 +911,10 @@ export class FinanceService {
 
       // Garis header
       doc.strokeColor('#D6D3D1').lineWidth(0.5);
-      doc.moveTo(PAGE_LEFT, y).lineTo(PAGE_LEFT + KOP_WIDTH, y).stroke();
+      doc
+        .moveTo(PAGE_LEFT, y)
+        .lineTo(PAGE_LEFT + KOP_WIDTH, y)
+        .stroke();
 
       // Baris data — tinggi baris mengikuti isi, bukan konstanta, agar nama
       // part panjang tidak menabrak baris di bawahnya.
@@ -911,8 +923,11 @@ export class FinanceService {
         const totalText = `Rp ${r.jml.toLocaleString('id-ID')}`;
         const rowHeight =
           Math.max(
-            doc.font('Helvetica-Bold').fontSize(10).heightOfString(r.item, { width: itemWidth }),
-            12,
+            doc
+              .font('Helvetica-Bold')
+              .fontSize(10)
+              .heightOfString(r.item, { width: itemWidth }),
+            12
           ) + 10;
 
         if (!r.isNote) {
@@ -935,7 +950,10 @@ export class FinanceService {
 
         y += rowHeight;
         doc.strokeColor('#D6D3D1').lineWidth(0.5);
-        doc.moveTo(PAGE_LEFT, y).lineTo(PAGE_LEFT + KOP_WIDTH, y).stroke();
+        doc
+          .moveTo(PAGE_LEFT, y)
+          .lineTo(PAGE_LEFT + KOP_WIDTH, y)
+          .stroke();
       });
 
       // Ringkasan Total
@@ -947,7 +965,7 @@ export class FinanceService {
         serviceFee,
         partFee,
         ppn,
-        `PPN ${ppnRate}%`,
+        `PPN ${ppnRate}%`
       );
 
       summaryItems.forEach((s) => {
@@ -1020,7 +1038,7 @@ export class FinanceService {
 
       // Tanda tangan — diposisikan dari akhir ketentuan aktual, bukan
       // offset tetap yang mengasumsikan semua ketentuan satu baris.
-      let signY = termsBottom + 50;
+      const signY = termsBottom + 50;
       doc.font('Helvetica').fontSize(9).fillColor('#1C1917');
       doc.text('(________________________)', 350, signY, {
         align: 'center',
@@ -1040,7 +1058,10 @@ export class FinanceService {
       // Footer
       y += 20;
       doc.strokeColor('#D6D3D1').lineWidth(0.5);
-      doc.moveTo(PAGE_LEFT, y).lineTo(PAGE_LEFT + KOP_WIDTH, y).stroke();
+      doc
+        .moveTo(PAGE_LEFT, y)
+        .lineTo(PAGE_LEFT + KOP_WIDTH, y)
+        .stroke();
       y += 10;
       doc.font('Helvetica').fontSize(7).fillColor('#A8A29E');
       doc.text(

@@ -4,7 +4,6 @@ import {
   IsOptional,
   MaxLength,
   IsIn,
-  IsInt,
   Matches,
 } from 'class-validator';
 
@@ -56,8 +55,4 @@ export class CreateServiceRequestDto {
   @IsString()
   @IsOptional()
   problemDescription?: string;
-
-  @IsInt({ message: 'Admin ID harus berupa angka' })
-  @IsOptional()
-  adminId?: number;
 }

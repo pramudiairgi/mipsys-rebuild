@@ -32,7 +32,9 @@ export const NO_PARTS_NOTE = 'Tidak ada sparepart';
  */
 export function buildTableLines(parts: InvoicePartLine[]): TableLine[] {
   if (!parts || parts.length === 0) {
-    return [{ no: '', item: NO_PARTS_NOTE, qty: '', harga: 0, jml: 0, isNote: true }];
+    return [
+      { no: '', item: NO_PARTS_NOTE, qty: '', harga: 0, jml: 0, isNote: true },
+    ];
   }
 
   return parts.map((part, index) => {
@@ -59,7 +61,7 @@ export function buildSummaryLines(
   serviceFee: number,
   partFee: number,
   ppn: number,
-  ppnLabel: string,
+  ppnLabel: string
 ): SummaryLine[] {
   return [
     { label: 'Total Biaya Part', value: partFee, bold: false },

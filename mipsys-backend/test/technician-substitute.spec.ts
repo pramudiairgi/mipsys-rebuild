@@ -37,7 +37,10 @@ describe('OrderPartsService.addPart (jalur normal tetap ketat)', () => {
       query: {
         spareParts: { findFirst: jest.fn().mockResolvedValue(sparePart) },
         serviceRequests: { findFirst: jest.fn().mockResolvedValue(SR) },
-        orderParts: { findFirst: jest.fn().mockResolvedValue(null) },
+        orderParts: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          findMany: jest.fn().mockResolvedValue([]),
+        },
       },
       insert: jest.fn().mockReturnValue({
         values: (v: any) => {
@@ -96,7 +99,10 @@ describe('OrderPartsService.addSubstitutePart', () => {
       query: {
         spareParts: { findFirst: jest.fn().mockResolvedValue(sparePart) },
         serviceRequests: { findFirst: jest.fn().mockResolvedValue(SR) },
-        orderParts: { findFirst: jest.fn().mockResolvedValue(null) },
+        orderParts: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          findMany: jest.fn().mockResolvedValue([]),
+        },
       },
       insert: jest.fn().mockReturnValue({
         values: (v: any) => {

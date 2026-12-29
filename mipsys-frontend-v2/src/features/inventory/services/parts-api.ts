@@ -1,10 +1,12 @@
 import { apiClient } from '@/src/lib/api-client';
-import { PartFilterParams } from '../types';
+import { PartFilterParams, SparePartListResponse } from '../types';
 
 export const partsApi = {
-  getAllParts: async (params: PartFilterParams): Promise<any> => {
+  getAllParts: async (
+    params: PartFilterParams,
+  ): Promise<SparePartListResponse> => {
     const response = await apiClient.get('/spare-parts', { params });
-    return response.data;
+    return response.data as SparePartListResponse;
   },
 
   addStock: async (id: number, quantity: number) => {

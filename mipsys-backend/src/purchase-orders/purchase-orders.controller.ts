@@ -39,8 +39,11 @@ export class PurchaseOrdersController {
   @Post()
   @Roles('ADMIN')
   @HttpCode(HttpStatus.CREATED)
-  async create(@Body() dto: CreatePoHeaderDto) {
-    return this.poService.create(dto);
+  async create(
+    @Body() dto: CreatePoHeaderDto,
+    @CurrentStaffId() staffId: number | null
+  ) {
+    return this.poService.create(dto, staffId ?? undefined);
   }
 
   @Patch(':id')
@@ -59,18 +62,20 @@ export class PurchaseOrdersController {
     @Body('status') status: PoStatusType,
     @Body('performedBy') performedBy: number | undefined,
     @CurrentStaffId() staffId: number | null,
-    @CurrentUser() user: any,
+    @CurrentUser() user: { role?: string } | undefined
   ) {
     const po = await this.poService.findOne(id);
     const current = po.status as PoStatusType;
     // TECHNICIAN hanya boleh DRAFT -> REQUESTED (minta approval) dan DRAFT CANCEL
     if (user?.role === 'TECHNICIAN') {
       const allowed =
-        (current === 'DRAFT' && (status === 'REQUESTED' || status === 'CANCELLED'));
+        current === 'DRAFT' &&
+        (status === 'REQUESTED' || status === 'CANCELLED');
       if (!allowed) {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
         const { ForbiddenException } = await import('@nestjs/common');
-        throw new ForbiddenException('Akses ditolak: teknisi hanya boleh minta approval (DRAFT → REQUESTED).');
+        throw new ForbiddenException(
+          'Akses ditolak: teknisi hanya boleh minta approval (DRAFT → REQUESTED).'
+        );
       }
     }
     // Actor dari JWT; fallback performedBy body hanya jika JWT tidak punya staff
@@ -84,9 +89,9 @@ export class PurchaseOrdersController {
   async receivePO(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ReceivePoDto,
-    @CurrentStaffId() staffId: number | null,
+    @CurrentStaffId() staffId: number | null
   ) {
-    (dto as any).performedBy = staffId ?? undefined;
+    dto.performedBy = staffId ?? undefined;
     return this.poService.receivePO(id, dto);
   }
 }

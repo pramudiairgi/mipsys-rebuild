@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  Inject,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Inject, Logger, NotFoundException } from '@nestjs/common';
 import { desc, eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../../database/schema';
@@ -42,7 +37,9 @@ export class ServiceRequestActivityService {
               minute: '2-digit',
             })
           : '',
-        user: log.staffName ?? (log.performedBy ? `Staff #${log.performedBy}` : 'Sistem'),
+        user:
+          log.staffName ??
+          (log.performedBy ? `Staff #${log.performedBy}` : 'Sistem'),
         staffName: log.staffName,
         staffRole: log.staffRole,
         performedBy: log.performedBy,

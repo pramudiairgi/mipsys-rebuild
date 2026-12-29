@@ -21,6 +21,7 @@ async function dropAll() {
     'purchase_orders',
     'service_requests',
     'spare_parts',
+    'suppliers',
     'customers',
     'staff',
     'users',

@@ -1,19 +1,26 @@
 import { Injectable, Inject, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { eq, and, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../../database/schema';
 import {
   serviceRequests,
   orderParts,
-  spareParts,
   serviceLogs,
 } from '../../database/schema';
-import { StockMovementsService } from '../../stock-movements/stock-movements.service';
+import { StockCommandService } from '../../inventory/stock-command.service';
+import type { StockLevelChangedEvent } from '../../inventory/events/stock-level-changed.event';
+import { getBusinessDate } from '../../common/utils/business-date';
+import {
+  emitStockLevelEvents,
+  fulfillUnreservedParts,
+  isUnreservedPartStatus,
+  type OrderPartRow,
+} from '../services/stock-fulfillment.helper';
 
 export interface PoReceivedEvent {
   receivedSparePartIds: number[];
-  performedBy?: number;
+  performedBy?: number | null;
 }
 
 @Injectable()
@@ -22,12 +29,15 @@ export class ServiceRequestListener {
 
   constructor(
     @Inject('DB_CONNECTION') private db: NodePgDatabase<typeof schema>,
-    private stockMovementsService: StockMovementsService
+    private stockCommand: StockCommandService
   ) {}
 
   @OnEvent('purchase-order.received')
   async handlePoReceived(payload: PoReceivedEvent) {
-    const { receivedSparePartIds, performedBy } = payload;
+    const receivedSparePartIds = Array.from(
+      new Set(payload.receivedSparePartIds ?? [])
+    );
+    const performedBy = payload.performedBy ?? null;
 
     if (receivedSparePartIds.length === 0) return;
 
@@ -38,12 +48,22 @@ export class ServiceRequestListener {
       });
 
       for (const sr of awaitingSrs) {
-        await this.tryTransitionSr(
-          sr.id,
-          sr.ticketNumber,
-          receivedSparePartIds,
-          performedBy
-        );
+        try {
+          const events = await this.tryTransitionSr(
+            sr.id,
+            sr.ticketNumber,
+            receivedSparePartIds,
+            performedBy
+          );
+          // Event dipancarkan setelah transaksi commit agar auto-PO
+          // membaca stok terbaru dan tidak memicu pembelian ganda.
+          emitStockLevelEvents(this.stockCommand, events);
+        } catch (error) {
+          this.logger.error(
+            `[SR_AUTO_TRANSITION] Gagal memproses SR ${sr.ticketNumber}:`,
+            error
+          );
+        }
       }
     } catch (error) {
       this.logger.error('[SR_AUTO_TRANSITION] Gagal memproses SR:', error);
@@ -54,85 +74,62 @@ export class ServiceRequestListener {
     srId: number,
     ticketNumber: string,
     receivedSparePartIds: number[],
-    performedBy?: number
-  ) {
-    const srParts = await this.db.query.orderParts.findMany({
-      where: and(
-        eq(orderParts.serviceRequestId, srId),
-        eq(orderParts.status, 'OUT_OF_STOCK'),
-        inArray(orderParts.sparePartId, receivedSparePartIds)
-      ),
-    });
+    performedBy: number | null
+  ): Promise<StockLevelChangedEvent[]> {
+    return this.db.transaction(async (tx) => {
+      // Kunci baris SR agar tidak balapan dengan approveQuote/retry/cancel.
+      const [sr] = await tx
+        .select()
+        .from(serviceRequests)
+        .where(eq(serviceRequests.id, srId))
+        .for('update');
 
-    if (srParts.length === 0) return;
+      if (!sr || sr.statusService !== 'AWAITING_PARTS') return [];
 
-    const allOutOfStockParts = await this.db.query.orderParts.findMany({
-      where: and(
-        eq(orderParts.serviceRequestId, srId),
-        eq(orderParts.status, 'OUT_OF_STOCK')
-      ),
-    });
-
-    let canTransition = true;
-    for (const op of allOutOfStockParts) {
-      const sp = await this.db.query.spareParts.findFirst({
-        where: eq(spareParts.id, op.sparePartId!),
-        columns: { id: true, stock: true, partName: true },
+      const parts: OrderPartRow[] = await tx.query.orderParts.findMany({
+        where: eq(orderParts.serviceRequestId, srId),
       });
-      if (!sp || sp.stock < op.quantity) {
-        canTransition = false;
-        break;
-      }
-    }
 
-    if (!canTransition) return;
+      const relevant = parts.some(
+        (p) =>
+          isUnreservedPartStatus(p.status) &&
+          p.sparePartId != null &&
+          receivedSparePartIds.includes(p.sparePartId)
+      );
+      if (!relevant) return [];
 
-    await this.db.transaction(async (tx) => {
-      for (const op of allOutOfStockParts) {
-        const sp = await tx.query.spareParts.findFirst({
-          where: eq(spareParts.id, op.sparePartId!),
-          columns: { id: true, stock: true },
-        });
-        if (sp) {
-          await this.stockMovementsService.createMovement(
-            {
-              sparePartId: sp.id,
-              quantity: -op.quantity,
-              movementType: 'SERVICE_USE',
-              referenceType: 'SR_TICKET',
-              referenceId: ticketNumber,
-              performedBy,
-            },
-            tx
-          );
-          await this.stockMovementsService.updateStock(
-            tx,
-            sp.id,
-            -op.quantity,
-            'SERVICE_USE'
-          );
-        }
+      // Jalur reservasi terpusat: hanya part belum IN_STOCK yang diproses,
+      // part tersedia tetap direservasi walau part lain masih kurang.
+      const fulfillment = await fulfillUnreservedParts(
+        tx,
+        this.stockCommand,
+        ticketNumber,
+        performedBy,
+        parts
+      );
 
-        await tx
-          .update(orderParts)
-          .set({ status: 'IN_STOCK' })
-          .where(eq(orderParts.id, op.id));
+      if (!fulfillment.allReserved) {
+        return fulfillment.events;
       }
 
+      const today = getBusinessDate();
       await tx
         .update(serviceRequests)
         .set({
           statusService: 'SERVICE',
-          spDate: new Date().toISOString().split('T')[0],
+          spDate: sr.spDate ?? today,
+          updatedAt: new Date(),
         })
         .where(eq(serviceRequests.id, srId));
 
       await tx.insert(serviceLogs).values({
         serviceRequestId: srId,
         action: 'SR_AUTO_TRANSITION',
-        description: `Stok tersedia setelah PO diterima. ${allOutOfStockParts.length} part dipotong dari stok. Status → SERVICE`,
-        performedBy: performedBy ?? null,
+        description: `Stok tersedia setelah PO diterima. ${fulfillment.reservedCount} part dipotong dari stok. Status → SERVICE`,
+        performedBy,
       });
+
+      return fulfillment.events;
     });
   }
 }

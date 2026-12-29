@@ -32,7 +32,7 @@ export interface CompanyHeader {
  * belum terisi, sehingga laporan tidak pernah gagal karena data profil.
  */
 export async function loadCompanyProfile(
-  db: CompanyDb,
+  db: CompanyDb
 ): Promise<ReportCompanyProfile> {
   const header = await loadCompanyHeader(db);
   return {
@@ -90,7 +90,7 @@ export async function loadCompanyHeader(db: CompanyDb): Promise<CompanyHeader> {
     row.logoData && row.logoMime && extensionForMime(row.logoMime)
       ? {
           base64: Buffer.from(row.logoData as unknown as Uint8Array).toString(
-            'base64',
+            'base64'
           ),
           mime: row.logoMime,
         }

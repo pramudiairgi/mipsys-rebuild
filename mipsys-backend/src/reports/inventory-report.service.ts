@@ -34,13 +34,12 @@ export interface LowStockItem {
   stock: number;
   minStock: number;
   shortage: number;
-  location: string | null;
 }
 
 @Injectable()
 export class InventoryReportService {
   constructor(
-    @Inject('DB_CONNECTION') private db: NodePgDatabase<typeof schema>,
+    @Inject('DB_CONNECTION') private db: NodePgDatabase<typeof schema>
   ) {}
 
   async getValuation(): Promise<InventoryValuation> {
@@ -91,14 +90,13 @@ export class InventoryReportService {
         partName: spareParts.partName,
         stock: spareParts.stock,
         minStock: spareParts.minStock,
-        location: spareParts.location,
       })
       .from(spareParts)
       .where(
         and(
           isNull(spareParts.deletedAt),
-          sql`${spareParts.stock} < ${spareParts.minStock}`,
-        ),
+          sql`${spareParts.stock} < ${spareParts.minStock}`
+        )
       )
       .orderBy(asc(spareParts.partName))
       .limit(5001);
@@ -112,14 +110,13 @@ export class InventoryReportService {
       stock: Number(row.stock),
       minStock: Number(row.minStock),
       shortage: Number(row.minStock) - Number(row.stock),
-      location: row.location,
     }));
   }
 
   private async loadStockCard(
     sparePartId: number,
     startDate?: string,
-    endDate?: string,
+    endDate?: string
   ) {
     const period = resolvePeriod(startDate, endDate);
 
@@ -152,8 +149,8 @@ export class InventoryReportService {
         and(
           eq(stockMovements.sparePartId, sparePartId),
           gte(stockMovements.createdAt, period.start),
-          lt(stockMovements.createdAt, endExclusive(period.end)),
-        ),
+          lt(stockMovements.createdAt, endExclusive(period.end))
+        )
       )
       .orderBy(asc(stockMovements.createdAt))
       .limit(5001);
@@ -166,15 +163,15 @@ export class InventoryReportService {
   async getStockCard(
     sparePartId: number,
     startDate?: string,
-    endDate?: string,
+    endDate?: string
   ) {
     return buildStockCard(
-      await this.loadStockCard(sparePartId, startDate, endDate),
+      await this.loadStockCard(sparePartId, startDate, endDate)
     );
   }
 
   async exportValuationXlsx(printedBy?: string): Promise<Buffer> {
-    const company = await loadCompanyProfile(this.db as any);
+    const company = await loadCompanyProfile(this.db);
     const data = await this.getValuation();
     const printedAt = new Date();
 
@@ -195,9 +192,21 @@ export class InventoryReportService {
       columns: [
         { key: 'partCode', header: 'Kode Part', width: 16, align: 'center' },
         { key: 'partName', header: 'Nama Part', width: 30 },
-        { key: 'stock', header: 'Stok', width: 10, type: 'integer', total: true },
+        {
+          key: 'stock',
+          header: 'Stok',
+          width: 10,
+          type: 'integer',
+          total: true,
+        },
         { key: 'price', header: 'Harga Satuan', width: 16, type: 'currency' },
-        { key: 'value', header: 'Nilai Persediaan', width: 20, type: 'currency', total: true },
+        {
+          key: 'value',
+          header: 'Nilai Persediaan',
+          width: 20,
+          type: 'currency',
+          total: true,
+        },
       ],
       rows: data.items,
       totals: { stock: data.totalStock, value: data.totalValue },
@@ -205,7 +214,7 @@ export class InventoryReportService {
   }
 
   async exportLowStockXlsx(printedBy?: string): Promise<Buffer> {
-    const company = await loadCompanyProfile(this.db as any);
+    const company = await loadCompanyProfile(this.db);
     const data = await this.getLowStock();
 
     return createReportFile({
@@ -220,10 +229,27 @@ export class InventoryReportService {
       columns: [
         { key: 'partCode', header: 'Kode Part', width: 16, align: 'center' },
         { key: 'partName', header: 'Nama Part', width: 30 },
-        { key: 'location', header: 'Lokasi', width: 16, align: 'center' },
-        { key: 'stock', header: 'Stok', width: 10, type: 'integer', total: true },
-        { key: 'minStock', header: 'Stok Minimum', width: 14, type: 'integer', total: true },
-        { key: 'shortage', header: 'Kekurangan', width: 12, type: 'integer', total: true },
+        {
+          key: 'stock',
+          header: 'Stok',
+          width: 10,
+          type: 'integer',
+          total: true,
+        },
+        {
+          key: 'minStock',
+          header: 'Stok Minimum',
+          width: 14,
+          type: 'integer',
+          total: true,
+        },
+        {
+          key: 'shortage',
+          header: 'Kekurangan',
+          width: 12,
+          type: 'integer',
+          total: true,
+        },
       ],
       rows: data,
     });
@@ -233,11 +259,11 @@ export class InventoryReportService {
     sparePartId: number,
     startDate?: string,
     endDate?: string,
-    printedBy?: string,
+    printedBy?: string
   ): Promise<Buffer> {
-    const company = await loadCompanyProfile(this.db as any);
+    const company = await loadCompanyProfile(this.db);
     const card = buildStockCard(
-      await this.loadStockCard(sparePartId, startDate, endDate),
+      await this.loadStockCard(sparePartId, startDate, endDate)
     );
 
     return createReportFile({
@@ -257,7 +283,13 @@ export class InventoryReportService {
         { key: 'referenceId', header: 'Referensi', width: 16, align: 'center' },
         { key: 'notes', header: 'Keterangan', width: 34 },
         { key: 'in', header: 'Masuk', width: 12, type: 'integer', total: true },
-        { key: 'out', header: 'Keluar', width: 12, type: 'integer', total: true },
+        {
+          key: 'out',
+          header: 'Keluar',
+          width: 12,
+          type: 'integer',
+          total: true,
+        },
         { key: 'balance', header: 'Saldo', width: 12, type: 'integer' },
       ],
       rows: card.rows,

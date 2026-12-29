@@ -38,7 +38,7 @@ export class OrderPartsController {
   @HttpCode(HttpStatus.CREATED)
   async addSubstitutePart(
     @Body() dto: AddSubstitutePartDto,
-    @CurrentStaffId() staffId: number | null,
+    @CurrentStaffId() staffId: number | null
   ) {
     return this.orderPartsService.addSubstitutePart({
       ...dto,

@@ -4,7 +4,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   RefreshCcw,
   Globe,
-  Package,
   AlertTriangle,
   CheckCircle2,
   PackagePlus,
@@ -19,7 +18,11 @@ import { partsApi } from '@/src/features/inventory/services/parts-api';
 import { SparePart } from '@/src/features/inventory/types';
 import { AddStockModal } from '@/src/features/inventory/inventory-ui/AddStockModal';
 import { InventoryDetail } from '@/src/features/inventory/components/InventoryDetail';
-import type { InventoryPart } from '@/src/features/inventory/api/inventory-api';
+import {
+  getStockStatus,
+  INVENTORY_PAGE_SIZE,
+  STOCK_STATUS_LABEL,
+} from '@/src/features/inventory/utils/stock-status';
 import { toast } from 'react-hot-toast';
 
 export default function InventoryPage() {
@@ -30,7 +33,6 @@ export default function InventoryPage() {
   const [loading, setLoading] = useState<boolean>(true);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
-  const limitPerPage = 10;
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [isRestockOpen, setIsRestockOpen] = useState<boolean>(false);
   const [isDetailOpen, setIsDetailOpen] = useState<boolean>(false);
@@ -41,29 +43,10 @@ export default function InventoryPage() {
       const response = await partsApi.getAllParts({
         search,
         page: currentPage,
-        limit: limitPerPage,
+        limit: INVENTORY_PAGE_SIZE,
       });
-
-      let rawData: SparePart[] = [];
-      if (response && response.data) {
-        rawData = Array.isArray(response.data) ? response.data : [];
-      } else if (Array.isArray(response)) {
-        rawData = response;
-      }
-
-      if (response && response.meta && response.meta.totalPages) {
-        setParts(rawData);
-        setTotalPages(response.meta.totalPages);
-      } else if (rawData.length > limitPerPage) {
-        setTotalPages(Math.ceil(rawData.length / limitPerPage));
-        const start = (currentPage - 1) * limitPerPage;
-        setParts(rawData.slice(start, start + limitPerPage));
-      } else {
-        setParts(rawData);
-        setTotalPages(
-          rawData.length === limitPerPage ? currentPage + 1 : currentPage,
-        );
-      }
+      setParts(response.data);
+      setTotalPages(Math.max(response.meta.totalPages, 1));
     } catch (error) {
       console.error('Gagal memuat suku cadang:', error);
       toast.error('Gagal memuat data suku cadang');
@@ -125,14 +108,16 @@ export default function InventoryPage() {
       header: 'Stok',
       headerClassName: 'text-center',
       cell: (part) => {
-        const isLowStock = part.stock <= 3;
+        const status = getStockStatus(part);
         return (
           <div className="flex justify-center">
             <span
               className={`px-3 py-1.5 rounded-md text-xs font-black border inline-block min-w-18 text-center ${
-                isLowStock
+                status === 'empty'
                   ? 'bg-[var(--destructive)]/10 text-[var(--destructive)] border-destructive/30'
-                  : 'bg-[var(--muted)] text-[var(--foreground)] border-border'
+                  : status === 'low'
+                    ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                    : 'bg-[var(--muted)] text-[var(--foreground)] border-border'
               }`}
             >
               {part.stock} Unit
@@ -152,16 +137,27 @@ export default function InventoryPage() {
     {
       header: 'Status',
       cell: (part) => {
-        const isLowStock = part.stock <= 3;
-        return isLowStock ? (
-          <span className="flex items-center gap-1.5 text-xs font-black text-[var(--destructive)] bg-[var(--destructive)]/10 border border-destructive/30 px-3 py-1 rounded-md w-fit">
-            <AlertTriangle size={14} className="shrink-0" />
-            RESTOCK
-          </span>
-        ) : (
+        const status = getStockStatus(part);
+        if (status === 'empty') {
+          return (
+            <span className="flex items-center gap-1.5 text-xs font-black text-[var(--destructive)] bg-[var(--destructive)]/10 border border-destructive/30 px-3 py-1 rounded-md w-fit">
+              <AlertTriangle size={14} className="shrink-0" />
+              {STOCK_STATUS_LABEL.empty}
+            </span>
+          );
+        }
+        if (status === 'low') {
+          return (
+            <span className="flex items-center gap-1.5 text-xs font-black text-amber-400 bg-amber-500/10 border border-amber-500/30 px-3 py-1 rounded-md w-fit">
+              <AlertTriangle size={14} className="shrink-0" />
+              {STOCK_STATUS_LABEL.low}
+            </span>
+          );
+        }
+        return (
           <span className="flex items-center gap-1.5 text-xs font-black text-[var(--accent)] bg-[var(--accent)]/10 border border-accent/30 px-3 py-1 rounded-md w-fit">
             <CheckCircle2 size={14} className="shrink-0" />
-            AMAN
+            {STOCK_STATUS_LABEL.ok}
           </span>
         );
       },
@@ -285,14 +281,7 @@ export default function InventoryPage() {
 
       {isDetailOpen && selectedPart && (
         <InventoryDetail
-          part={
-            {
-              ...selectedPart,
-              minStock: (selectedPart as any).minStock ?? 0,
-              location: (selectedPart as any).location,
-              isUniversal: (selectedPart as any).isUniversal,
-            } as InventoryPart
-          }
+          part={selectedPart}
           onClose={() => setIsDetailOpen(false)}
           onSaved={fetchParts}
         />

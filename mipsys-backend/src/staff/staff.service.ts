@@ -47,7 +47,7 @@ export class StaffService {
     if (data.role) {
       await this.db
         .update(users)
-        .set({ role: data.role as any })
+        .set({ role: data.role })
         .where(eq(users.staffId, id));
     }
     return { success: true, id };
@@ -64,7 +64,7 @@ export class StaffService {
           (error as any).code === '23503')
       ) {
         throw new BadRequestException(
-          `Staff ID ${id} masih digunakan dan tidak dapat dihapus.`,
+          `Staff ID ${id} masih digunakan dan tidak dapat dihapus.`
         );
       }
       throw error;

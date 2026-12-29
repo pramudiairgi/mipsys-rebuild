@@ -70,7 +70,7 @@ export function normalizeNpwp(value: string | null | undefined): string | null {
   if (!digits) return null;
   if (!/^\d+$/.test(digits) || !NPWP_LENGTHS.includes(digits.length)) {
     throw new BadRequestException(
-      'NPWP harus terdiri dari 15 digit (perorangan) atau 16 digit (badan usaha), hanya angka.',
+      'NPWP harus terdiri dari 15 digit (perorangan) atau 16 digit (badan usaha), hanya angka.'
     );
   }
   return digits;
@@ -84,7 +84,7 @@ function clean(value: string | null | undefined): string | null {
 @Injectable()
 export class CompanyProfileService {
   constructor(
-    @Inject('DB_CONNECTION') private db: NodePgDatabase<typeof schema>,
+    @Inject('DB_CONNECTION') private db: NodePgDatabase<typeof schema>
   ) {}
 
   private async loadRow() {
@@ -121,14 +121,21 @@ export class CompanyProfileService {
   async getProfile(): Promise<CompanyProfileView> {
     const row = await this.loadRow();
     if (!row) {
-      return { ...DEFAULT_COMPANY, hasLogo: false, logoMime: null, logoSize: null, updatedAt: null, isDefault: true };
+      return {
+        ...DEFAULT_COMPANY,
+        hasLogo: false,
+        logoMime: null,
+        logoSize: null,
+        updatedAt: null,
+        isDefault: true,
+      };
     }
     return this.toView(row);
   }
 
   async updateProfile(
     dto: UpdateCompanyProfileDto,
-    updatedBy: number | null,
+    updatedBy: number | null
   ): Promise<CompanyProfileView> {
     const name = (dto.name ?? '').trim();
     const address = (dto.address ?? '').trim();
@@ -171,25 +178,33 @@ export class CompanyProfileService {
     const row = await this.loadRow();
     return row
       ? this.toView(row)
-      : { ...this.toView({ ...values } as any), hasLogo: false, logoMime: null, logoSize: null, updatedAt: null };
+      : {
+          ...this.toView({ ...values } as any),
+          hasLogo: false,
+          logoMime: null,
+          logoSize: null,
+          updatedAt: null,
+        };
   }
 
   async updateLogo(
     data: Buffer,
     mime: string,
-    updatedBy: number | null,
+    updatedBy: number | null
   ): Promise<CompanyProfileView> {
     if (!Buffer.isBuffer(data) || data.length === 0) {
       throw new BadRequestException('File logo kosong.');
     }
-    if (!ALLOWED_LOGO_MIME.includes(mime as (typeof ALLOWED_LOGO_MIME)[number])) {
+    if (
+      !ALLOWED_LOGO_MIME.includes(mime as (typeof ALLOWED_LOGO_MIME)[number])
+    ) {
       throw new BadRequestException(
-        `Format logo harus ${ALLOWED_LOGO_MIME.join(', ')}.`,
+        `Format logo harus ${ALLOWED_LOGO_MIME.join(', ')}.`
       );
     }
     if (data.length > MAX_LOGO_BYTES) {
       throw new BadRequestException(
-        `Ukuran logo maksimal ${Math.round(MAX_LOGO_BYTES / 1024)} KB.`,
+        `Ukuran logo maksimal ${Math.round(MAX_LOGO_BYTES / 1024)} KB.`
       );
     }
 
@@ -222,7 +237,7 @@ export class CompanyProfileService {
     const hit = row[0];
     if (!hit?.data) return null;
     return {
-      data: hit.data as unknown as Buffer,
+      data: hit.data,
       mime: hit.mime ?? 'application/octet-stream',
     };
   }

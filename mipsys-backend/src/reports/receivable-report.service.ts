@@ -23,7 +23,7 @@ export interface ReceivableAging {
 @Injectable()
 export class ReceivableReportService {
   constructor(
-    @Inject('DB_CONNECTION') private db: NodePgDatabase<typeof schema>,
+    @Inject('DB_CONNECTION') private db: NodePgDatabase<typeof schema>
   ) {}
 
   private async loadOpenInvoices(asOf: Date) {
@@ -41,8 +41,8 @@ export class ReceivableReportService {
         and(
           inArray(invoices.status, [...OPEN_STATUSES]),
           isNull(invoices.deletedAt),
-          sql`${invoices.total} > 0`,
-        ),
+          sql`${invoices.total} > 0`
+        )
       )
       .orderBy(desc(invoices.invoiceDate))
       .limit(5001);
@@ -71,12 +71,9 @@ export class ReceivableReportService {
     };
   }
 
-  async exportAgingXlsx(
-    asOf?: Date,
-    printedBy?: string,
-  ): Promise<Buffer> {
+  async exportAgingXlsx(asOf?: Date, printedBy?: string): Promise<Buffer> {
     const reference = asOf ?? new Date();
-    const company = await loadCompanyProfile(this.db as any);
+    const company = await loadCompanyProfile(this.db);
     const data = await this.getAging(reference);
     const openInvoices = await this.loadOpenInvoices(reference);
 
@@ -86,7 +83,7 @@ export class ReceivableReportService {
       if (!name) continue;
       const list = detailByCustomer.get(name) ?? [];
       list.push(
-        `${invoice.invoiceNumber} (${formatTanggal(invoice.invoiceDate)})`,
+        `${invoice.invoiceNumber} (${formatTanggal(invoice.invoiceDate)})`
       );
       detailByCustomer.set(name, list);
     }
@@ -103,21 +100,64 @@ export class ReceivableReportService {
       ],
       columns: [
         { key: 'customerName', header: 'Pelanggan', width: 28 },
-        { key: 'invoiceCount', header: 'Jumlah Invoice', width: 14, type: 'integer', align: 'center', total: true },
-        { key: 'current', header: '0-30 Hari', width: 16, type: 'currency', total: true },
-        { key: 'd31to60', header: '31-60 Hari', width: 16, type: 'currency', total: true },
-        { key: 'd61to90', header: '61-90 Hari', width: 16, type: 'currency', total: true },
-        { key: 'over90', header: '> 90 Hari', width: 16, type: 'currency', total: true },
-        { key: 'total', header: 'Total Tagihan', width: 18, type: 'currency', total: true },
-        { key: 'maxDays', header: 'Umur Tertua (hari)', width: 16, type: 'integer', align: 'center' },
+        {
+          key: 'invoiceCount',
+          header: 'Jumlah Invoice',
+          width: 14,
+          type: 'integer',
+          align: 'center',
+          total: true,
+        },
+        {
+          key: 'current',
+          header: '0-30 Hari',
+          width: 16,
+          type: 'currency',
+          total: true,
+        },
+        {
+          key: 'd31to60',
+          header: '31-60 Hari',
+          width: 16,
+          type: 'currency',
+          total: true,
+        },
+        {
+          key: 'd61to90',
+          header: '61-90 Hari',
+          width: 16,
+          type: 'currency',
+          total: true,
+        },
+        {
+          key: 'over90',
+          header: '> 90 Hari',
+          width: 16,
+          type: 'currency',
+          total: true,
+        },
+        {
+          key: 'total',
+          header: 'Total Tagihan',
+          width: 18,
+          type: 'currency',
+          total: true,
+        },
+        {
+          key: 'maxDays',
+          header: 'Umur Tertua (hari)',
+          width: 16,
+          type: 'integer',
+          align: 'center',
+        },
         {
           key: 'invoiceList',
           header: 'Rincian Invoice',
           width: 40,
           format: (_value, row) =>
-            (detailByCustomer.get(String((row as any).customerName)) ?? []).join(
-              ', ',
-            ),
+            (
+              detailByCustomer.get(String((row as any).customerName)) ?? []
+            ).join(', '),
         },
       ],
       rows: data.rows,

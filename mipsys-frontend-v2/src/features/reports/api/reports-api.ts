@@ -52,7 +52,6 @@ export interface LowStockItem {
   stock: number;
   minStock: number;
   shortage: number;
-  location: string | null;
 }
 
 export interface StockCardRow {

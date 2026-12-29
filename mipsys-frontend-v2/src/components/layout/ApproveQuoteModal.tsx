@@ -160,9 +160,8 @@ export function ApproveQuoteModal({
 
     setIsSubmitting(true);
     try {
-      const result = await srApi.saveQuote(ticketNumber, {
+const result = await srApi.saveQuote(ticketNumber, {
         serviceFee: parseInt(serviceFee) || 0,
-        performedBy: user?.staffId,
       });
 
       setSavedServiceFee(result.serviceFee);

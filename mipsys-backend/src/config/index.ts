@@ -20,12 +20,41 @@ function parsePort(key: string, defaultValue: number): number {
   return parsed;
 }
 
+function parseNonNegativeInt(key: string, defaultValue: number): number {
+  const value = parsePort(key, defaultValue);
+  return Math.max(0, value);
+}
+
+function parsePositiveInt(key: string, defaultValue: number): number {
+  const value = parsePort(key, defaultValue);
+  return Math.max(1, value);
+}
+
 export const appConfig = {
   port: parsePort('PORT', 3001),
   nodeEnv: optionalEnv('NODE_ENV', 'development'),
   corsOrigins: process.env.CORS_ORIGINS
     ? process.env.CORS_ORIGINS.split(',').map((o) => o.trim())
     : ['http://localhost:3000'],
+};
+
+export const inventoryConfig = {
+  /** Stok aktual <= nilai ini memicu auto-PO. Default 0 = stok habis. */
+  autoPoTriggerStock: parseNonNegativeInt('AUTO_PO_TRIGGER_STOCK', 0),
+  /** Qty reorder default jika spare part belum mengisi reorder_qty. */
+  defaultReorderQty: parsePositiveInt('DEFAULT_REORDER_QTY', 1),
+  /** min_stock default untuk part baru yang tidak mengirim minStock. */
+  defaultMinStock: parseNonNegativeInt('DEFAULT_MIN_STOCK', 5),
+};
+
+export const poConfig = {
+  /** Timezone untuk tanggal pada nomor PO. */
+  timeZone: optionalEnv('PO_TIMEZONE', 'Asia/Jakarta'),
+};
+
+export const srConfig = {
+  /** Timezone untuk nomor tiket dan tanggal status Service Request. */
+  timeZone: optionalEnv('SR_TIMEZONE', 'Asia/Jakarta'),
 };
 
 export const databaseConfig = (() => {

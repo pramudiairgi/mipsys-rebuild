@@ -19,7 +19,7 @@ export const EXCEL_CHAR_PX = 5.5;
 export function mergedWidthChars(
   widths: number[],
   fromColumn: number,
-  toColumn: number,
+  toColumn: number
 ): number {
   const start = Math.max(1, fromColumn);
   const end = Math.min(widths.length, toColumn);
@@ -34,7 +34,7 @@ export function mergedWidthChars(
 export function charsPerLine(
   widthChars: number,
   fontSize: number,
-  referenceFontSize = 11,
+  referenceFontSize = 11
 ): number {
   if (widthChars <= 0) return 1;
   // Lebar dalam piksel tidak berubah, jadi karakter yang muat bertambah
@@ -48,7 +48,7 @@ export function charsPerLine(
 export function estimateWrappedLines(
   text: string,
   fontSize: number,
-  widthChars: number,
+  widthChars: number
 ): number {
   const perLine = charsPerLine(widthChars, fontSize);
   const words = (text ?? '').split(/\s+/).filter(Boolean);

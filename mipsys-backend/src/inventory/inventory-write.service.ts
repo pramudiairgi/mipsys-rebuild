@@ -12,6 +12,7 @@ import { InventoryReadService } from './inventory-read.service';
 import { PartCompatibilityService } from './part-compatibility.service';
 import { CreateSparePartDto } from './dto/create-spare-part.dto';
 import { UpdateSparePartDto } from './dto/update-spare-part.dto';
+import { inventoryConfig } from '../config';
 
 @Injectable()
 export class InventoryWriteService {
@@ -23,8 +24,21 @@ export class InventoryWriteService {
     private compatService: PartCompatibilityService
   ) {}
 
+  private async assertSupplierExists(supplierId: number | null | undefined) {
+    if (supplierId == null) return;
+    const supplier = await this.db.query.suppliers?.findFirst({
+      where: eq(schema.suppliers.id, supplierId),
+    });
+    if (!supplier) {
+      throw new BadRequestException(
+        `Supplier ID ${supplierId} tidak ditemukan di master supplier.`
+      );
+    }
+  }
+
   async create(dto: CreateSparePartDto) {
     const partCode = dto.partCode.trim().toUpperCase();
+    await this.assertSupplierExists(dto.preferredSupplierId);
     const existingByCode = await this.db
       .select({ id: spareParts.id })
       .from(spareParts)
@@ -32,9 +46,7 @@ export class InventoryWriteService {
       .limit(1);
 
     if (existingByCode.length > 0) {
-      throw new BadRequestException(
-        `Kode part '${partCode}' sudah digunakan.`
-      );
+      throw new BadRequestException(`Kode part '${partCode}' sudah digunakan.`);
     }
 
     const existingByName = await this.readService.findByPartNameAndModel(
@@ -70,6 +82,9 @@ export class InventoryWriteService {
           modelName: dto.modelName.trim(),
           block: dto.block?.trim(),
           stock: dto.stock ?? 0,
+          minStock: dto.minStock ?? inventoryConfig.defaultMinStock,
+          reorderQty: dto.reorderQty ?? null,
+          preferredSupplierId: dto.preferredSupplierId ?? null,
           price: dto.price,
           isUniversal,
         })
@@ -80,6 +95,9 @@ export class InventoryWriteService {
           modelName: spareParts.modelName,
           block: spareParts.block,
           stock: spareParts.stock,
+          minStock: spareParts.minStock,
+          reorderQty: spareParts.reorderQty,
+          preferredSupplierId: spareParts.preferredSupplierId,
           price: spareParts.price,
         });
 
@@ -94,11 +112,13 @@ export class InventoryWriteService {
 
   async update(id: number, dto: UpdateSparePartDto) {
     await this.readService.getPartById(id);
+    await this.assertSupplierExists(dto.preferredSupplierId);
 
-    const { compatibleModelIds, isUniversal, ...rest } = dto as UpdateSparePartDto & {
-      compatibleModelIds?: number[];
-      isUniversal?: boolean;
-    };
+    const { compatibleModelIds, isUniversal, ...rest } =
+      dto as UpdateSparePartDto & {
+        compatibleModelIds?: number[];
+        isUniversal?: boolean;
+      };
     await this.db
       .update(spareParts)
       .set({

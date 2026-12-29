@@ -39,15 +39,24 @@ export class CreatePoItemDto {
 }
 
 export class CreatePoHeaderDto {
+  @ApiPropertyOptional({
+    example: 1,
+    description: 'ID supplier dari master supplier',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  supplierId?: number;
+
+  @ApiPropertyOptional({
+    example: 'EPSON',
+    description: 'Nama supplier (harus terdaftar di master supplier)',
+  })
   @IsOptional()
   @IsString()
   supplierName?: string;
 
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  requestedBy?: number;
-
+  @ApiPropertyOptional({ example: 'Restock bulanan' })
   @IsString()
   @IsOptional()
   notes?: string;

@@ -19,15 +19,17 @@ export class RolesGuard implements CanActivate {
     ]);
     if (isPublic) return true;
 
-    const requiredRoles = this.reflector.getAllAndOverride<string[]>(ROLES_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const requiredRoles = this.reflector.getAllAndOverride<string[]>(
+      ROLES_KEY,
+      [context.getHandler(), context.getClass()]
+    );
     if (!requiredRoles || requiredRoles.length === 0) {
       throw new ForbiddenException('Akses ditolak: role wajib didefinisikan.');
     }
 
-    const request = context.switchToHttp().getRequest<{ user?: { role?: string } }>();
+    const request = context
+      .switchToHttp()
+      .getRequest<{ user?: { role?: string } }>();
     const user = request.user;
 
     if (!user || !user.role) {
@@ -38,7 +40,7 @@ export class RolesGuard implements CanActivate {
 
     if (!requiredRoles.includes(user.role)) {
       throw new ForbiddenException(
-        `Akses ditolak: membutuhkan role ${requiredRoles.join(' atau ')}.`,
+        `Akses ditolak: membutuhkan role ${requiredRoles.join(' atau ')}.`
       );
     }
 

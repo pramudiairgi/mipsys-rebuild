@@ -4,7 +4,7 @@
  */
 export function fitInside(
   natural: { width: number; height: number },
-  box: { width: number; height: number },
+  box: { width: number; height: number }
 ): { width: number; height: number } {
   if (natural.width <= 0 || natural.height <= 0) {
     return { width: 0, height: 0 };
@@ -12,7 +12,7 @@ export function fitInside(
   // Skala dibatasi 1 supaya logo kecil tidak diperbesar (jadi pecam).
   const scale = Math.min(
     1,
-    Math.min(box.width / natural.width, box.height / natural.height),
+    Math.min(box.width / natural.width, box.height / natural.height)
   );
   return {
     width: Math.max(1, Math.round(natural.width * scale)),
@@ -22,7 +22,7 @@ export function fitInside(
 
 /** Basic image-header reader untuk PNG/JPEG/WebP. */
 export function readImageSize(
-  data: Buffer,
+  data: Buffer
 ): { width: number; height: number } | null {
   // PNG: 8-byte signature, lalu IHDR di offset 16
   if (
@@ -80,7 +80,10 @@ export function readImageSize(
     }
     if (chunk === 'VP8L') {
       const bits = data.readUInt32LE(21);
-      return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+      return {
+        width: (bits & 0x3fff) + 1,
+        height: ((bits >> 14) & 0x3fff) + 1,
+      };
     }
     if (chunk === 'VP8X') {
       const width = 1 + (data[24] | (data[25] << 8) | (data[26] << 16));

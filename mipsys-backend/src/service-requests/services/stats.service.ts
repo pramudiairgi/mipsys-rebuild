@@ -27,10 +27,9 @@ export interface SrDashboardStats {
 }
 
 function emptyByStatus(): Record<SrStatus, number> {
-  return Object.fromEntries(SR_ALL_STATUSES.map((status) => [status, 0])) as Record<
-    SrStatus,
-    number
-  >;
+  return Object.fromEntries(
+    SR_ALL_STATUSES.map((status) => [status, 0])
+  ) as Record<SrStatus, number>;
 }
 
 @Injectable()
@@ -57,7 +56,7 @@ export class ServiceRequestStatsService {
         const count = Number(row.count) || 0;
         total += count;
         const status = row.statusService ?? 'WAITING_CHECK';
-        if (status in byStatus) byStatus[status as SrStatus] += count;
+        if (status in byStatus) byStatus[status] += count;
       }
 
       const activeRows = await this.db

@@ -71,7 +71,7 @@ export class CategoryModelsService {
     });
     if (partRef) {
       throw new BadRequestException(
-        `Model ID ${id} masih digunakan pada spare part ${partRef.partCode} dan tidak dapat dihapus.`,
+        `Model ID ${id} masih digunakan pada spare part ${partRef.partCode} dan tidak dapat dihapus.`
       );
     }
     try {
@@ -83,7 +83,7 @@ export class CategoryModelsService {
           (error as any).code === '23503')
       ) {
         throw new BadRequestException(
-          `Model ID ${id} masih digunakan dan tidak dapat dihapus.`,
+          `Model ID ${id} masih digunakan dan tidak dapat dihapus.`
         );
       }
       throw error;

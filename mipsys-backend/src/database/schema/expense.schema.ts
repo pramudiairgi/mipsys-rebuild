@@ -45,7 +45,10 @@ export const expenses = pgTable(
     poIdx: index('exp_po_idx').on(table.poId),
     dateIdx: index('exp_date_idx').on(table.expenseDate),
     categoryIdx: index('exp_category_idx').on(table.category),
-    dateTypeIdx: index('exp_date_type_idx').on(table.expenseDate, table.expenseType),
+    dateTypeIdx: index('exp_date_type_idx').on(
+      table.expenseDate,
+      table.expenseType
+    ),
     amountPositive: check('chk_exp_amount_positive', sql`${table.amount} > 0`),
   })
 );

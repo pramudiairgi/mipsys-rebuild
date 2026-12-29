@@ -31,7 +31,11 @@ export const invoices = pgTable(
       scale: 2,
       mode: 'number',
     }).default(0),
-    partFee: numeric('part_fee', { precision: 12, scale: 2, mode: 'number' }).default(0),
+    partFee: numeric('part_fee', {
+      precision: 12,
+      scale: 2,
+      mode: 'number',
+    }).default(0),
     ppn: numeric('ppn', { precision: 12, scale: 2, mode: 'number' }).default(0),
     total: numeric('total', {
       precision: 12,
@@ -43,7 +47,11 @@ export const invoices = pgTable(
     invoiceDate: date('invoice_date').notNull(),
     paidDate: date('paid_date'),
     notes: text('notes'),
-    ppnRate: numeric('ppn_rate', { precision: 5, scale: 2, mode: 'number' }).default(11),
+    ppnRate: numeric('ppn_rate', {
+      precision: 5,
+      scale: 2,
+      mode: 'number',
+    }).default(11),
     createdAt: timestamp('created_at', { mode: 'date' }).defaultNow(),
     updatedAt: timestamp('updated_at', { mode: 'date' })
       .defaultNow()
@@ -57,7 +65,10 @@ export const invoices = pgTable(
     ticketIdx: index('inv_ticket_idx').on(table.ticketNumber),
     statusIdx: index('inv_status_idx').on(table.status),
     paidDateIdx: index('inv_paid_date_idx').on(table.paidDate),
-    statusPaidIdx: index('inv_status_paid_idx').on(table.status, table.paidDate),
+    statusPaidIdx: index('inv_status_paid_idx').on(
+      table.status,
+      table.paidDate
+    ),
     ticketUnique: uniqueIndex('inv_ticket_unique').on(table.ticketNumber),
     activeSrUnique: uniqueIndex('inv_sr_unique').on(table.serviceRequestId),
     amountsNonNeg: check(

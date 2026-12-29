@@ -51,7 +51,6 @@ export const srApi = {
       newStatus: string;
       problemDescription?: string;
       parts?: { sparePartId: number; quantity: number }[];
-      performedBy?: number;
     },
   ) =>
     apiClient
@@ -60,48 +59,34 @@ export const srApi = {
 
   approveQuote: (
     ticketNumber: string,
-    data: {
-      performedBy?: number;
-    },
   ) =>
     apiClient
-      .post(`/service-request/${ticketNumber}/approve-quote`, data)
+      .post(`/service-request/${ticketNumber}/approve-quote`, {})
       .then((r) => r.data),
 
   saveQuote: (
     ticketNumber: string,
     data: {
       serviceFee: number;
-      performedBy?: number;
     },
   ) =>
     apiClient
       .post(`/service-request/${ticketNumber}/save-quote`, data)
       .then((r) => r.data),
 
-  closeTicket: (ticketNumber: string, data: { performedBy?: number }) =>
+  closeTicket: (ticketNumber: string) =>
     apiClient
-      .post(`/service-request/${ticketNumber}/close`, data)
+      .post(`/service-request/${ticketNumber}/close`, {})
       .then((r) => r.data),
 
-  cancelQuote: (
-    ticketNumber: string,
-    data: {
-      performedBy?: number;
-    },
-  ) =>
+  cancelQuote: (ticketNumber: string) =>
     apiClient
-      .post(`/service-request/${ticketNumber}/cancel-quote`, data)
+      .post(`/service-request/${ticketNumber}/cancel-quote`, {})
       .then((r) => r.data),
 
-  retryAwaitingParts: (
-    ticketNumber: string,
-    data: {
-      performedBy?: number;
-    },
-  ) =>
+  retryAwaitingParts: (ticketNumber: string) =>
     apiClient
-      .post(`/service-request/${ticketNumber}/retry-awaiting-parts`, data)
+      .post(`/service-request/${ticketNumber}/retry-awaiting-parts`, {})
       .then((r) => r.data),
 
   exportXlsx: (params: SrExportParams = {}) =>

@@ -39,7 +39,7 @@ export class FinanceController {
   @Roles('ADMIN')
   async exportXlsx(
     @Param('id', ParseIntPipe) id: number,
-    @Res() res: Response,
+    @Res() res: Response
   ) {
     const buffer = await this.financeService.exportXlsx(id);
     res.set({
@@ -52,10 +52,7 @@ export class FinanceController {
 
   @Get('invoices/:id/export/pdf')
   @Roles('ADMIN')
-  async exportPdf(
-    @Param('id', ParseIntPipe) id: number,
-    @Res() res: Response,
-  ) {
+  async exportPdf(@Param('id', ParseIntPipe) id: number, @Res() res: Response) {
     const buffer = await this.financeService.exportPdf(id);
     res.set({
       'Content-Type': 'application/pdf',

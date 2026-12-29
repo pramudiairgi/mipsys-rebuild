@@ -6,19 +6,7 @@ import {
   BadRequestException,
   Logger,
 } from '@nestjs/common';
-import {
-  desc,
-  eq,
-  and,
-  gte,
-  like,
-  lte,
-  or,
-  sql,
-  SQL,
-  isNull,
-  ne,
-} from 'drizzle-orm';
+import { desc, eq, and, gte, like, lte, or, sql, SQL, ne } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
 import {
@@ -27,18 +15,17 @@ import {
   staff,
   StatusService,
   orderParts,
-  spareParts,
   invoices,
 } from '../database/schema';
 import { alias } from 'drizzle-orm/pg-core';
-import { StatusServiceType } from '../database/schema/common.enums';
+import { DrizzleTx } from '../database/types';
 import { CreateServiceRequestDto } from './dto/create-service-request.dto';
+import { UpdateServiceRequestDto } from './dto/update-service-request.dto';
 import ExcelJS from 'exceljs';
 import { DiagnoseSrDto } from './dto/diagnose-sr.dto';
 import { SaveQuoteDto } from './dto/save-quote.dto';
-import { CancelQuoteDto } from './dto/cancel-quote.dto';
-import { ApproveQuoteDto } from './dto/approve-quote.dto';
 import { StockCommandService } from '../inventory/stock-command.service';
+import type { StockLevelChangedEvent } from '../inventory/events/stock-level-changed.event';
 import { OrderPartsService } from '../order-parts/order-parts.service';
 import { FinanceService } from '../finance/finance.service';
 import { ServiceRequestCustomerResolver } from './services/customer-resolver.service';
@@ -48,6 +35,13 @@ import { ServiceRequestStateMachine } from './services/state-machine.service';
 import { PartCompatibilityService } from '../inventory/part-compatibility.service';
 import { SrStatusType } from './sr-state-machine.guard';
 import { likePattern } from '../common/utils/escape-like';
+import { getBusinessDate } from '../common/utils/business-date';
+import { nextSrTicketNumber } from './sr-number.util';
+import {
+  emitStockLevelEvents,
+  fulfillUnreservedParts,
+  isUnreservedPartStatus,
+} from './services/stock-fulfillment.helper';
 import {
   SR_ALL_STATUSES,
   computeSrAging,
@@ -66,6 +60,8 @@ export interface SrListFilters {
   attention?: boolean;
 }
 
+const TERMINAL_SR_STATUSES = new Set(['DONE', 'CLOSED', 'CANCEL']);
+
 @Injectable()
 export class ServiceRequestService {
   private readonly logger = new Logger(ServiceRequestService.name);
@@ -81,6 +77,15 @@ export class ServiceRequestService {
     private stateMachine: ServiceRequestStateMachine,
     private compatService: PartCompatibilityService
   ) {}
+
+  private async lockServiceRequest(tx: DrizzleTx, ticketNumber: string) {
+    const [sr] = await tx
+      .select()
+      .from(serviceRequests)
+      .where(eq(serviceRequests.ticketNumber, ticketNumber))
+      .for('update');
+    return sr;
+  }
 
   private normalizeListFilters(filters: SrListFilters) {
     const {
@@ -413,7 +418,8 @@ export class ServiceRequestService {
           right: { style: 'thin', color: { argb: 'FFE2E8F0' } },
         };
       });
-      if (row.getCell(9).value && String(row.getCell(9).value).length > 40)
+      const cellValue = row.getCell(9).value;
+      if (typeof cellValue === 'string' && cellValue.length > 40)
         row.height = 30;
       if (idx % 2 === 1) {
         row.eachCell((cell) => {
@@ -537,10 +543,11 @@ export class ServiceRequestService {
           dto.customerType
         );
 
+        const ticketNumber = await nextSrTicketNumber(tx);
         const [insertResult] = await tx
           .insert(serviceRequests)
           .values({
-            ticketNumber: 'TEMP',
+            ticketNumber,
             serviceType: dto.serviceType,
             customerId: targetCustomerId,
             modelName: dto.modelName.trim(),
@@ -549,31 +556,24 @@ export class ServiceRequestService {
             createdBy: adminId,
             problemDescription: dto.problemDescription?.trim(),
             statusService: StatusService.WAITING_CHECK,
-            incomingDate: new Date().toISOString().split('T')[0],
+            incomingDate: getBusinessDate(),
           })
           .returning({ id: serviceRequests.id });
 
         const srId = insertResult.id;
-        const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-        const finalTicket = `SR-${dateStr}-${String(srId).padStart(4, '0')}`;
-
-        await tx
-          .update(serviceRequests)
-          .set({ ticketNumber: finalTicket })
-          .where(eq(serviceRequests.id, srId));
 
         await this.activityService.addActivity(
           tx,
           srId,
           'TICKET_CREATED',
-          `Tiket ${finalTicket} dibuat untuk ${dto.customerName} (${dto.modelName} / ${dto.serialNumber})`,
+          `Tiket ${ticketNumber} dibuat untuk ${dto.customerName} (${dto.modelName} / ${dto.serialNumber})`,
           adminId ?? null
         );
 
         return {
           success: true,
           id: srId,
-          ticketNumber: finalTicket,
+          ticketNumber,
         };
       } catch (error) {
         this.logger.error('[CREATE_ENTRY] Error:', error);
@@ -582,7 +582,11 @@ export class ServiceRequestService {
     });
   }
 
-  async updateEntry(ticketNumber: string, dto: any) {
+  async updateEntry(
+    ticketNumber: string,
+    dto: UpdateServiceRequestDto,
+    performedBy: number | null
+  ) {
     return await this.db.transaction(async (tx) => {
       try {
         const existingSR = await tx.query.serviceRequests.findFirst({
@@ -609,7 +613,9 @@ export class ServiceRequestService {
           );
         }
 
-        const srUpdate: Record<string, any> = { updatedAt: new Date() };
+        const srUpdate: Partial<typeof serviceRequests.$inferInsert> = {
+          updatedAt: new Date(),
+        };
         if (dto.serviceType !== undefined)
           srUpdate.serviceType = dto.serviceType;
         if (dto.problemDescription !== undefined)
@@ -628,7 +634,7 @@ export class ServiceRequestService {
           existingSR.id,
           'TICKET_UPDATED',
           `Tiket ${ticketNumber} diperbarui`,
-          (dto.performedBy as number | undefined) ?? null
+          performedBy
         );
 
         return {
@@ -647,7 +653,11 @@ export class ServiceRequestService {
     });
   }
 
-  async diagnose(ticketNumber: string, dto: DiagnoseSrDto) {
+  async diagnose(
+    ticketNumber: string,
+    dto: DiagnoseSrDto,
+    performedBy: number | null
+  ) {
     type DiagnoseResult = {
       success: boolean;
       ticketNumber: string;
@@ -665,13 +675,11 @@ export class ServiceRequestService {
 
     const result = await this.db.transaction(
       async (tx): Promise<DiagnoseResult> => {
-        const sr = await tx.query.serviceRequests.findFirst({
-          where: eq(serviceRequests.ticketNumber, ticketNumber),
-        });
+        const sr = await this.lockServiceRequest(tx, ticketNumber);
         if (!sr)
           throw new NotFoundException(`Tiket ${ticketNumber} tidak ditemukan.`);
 
-        if (sr.statusService === 'DONE' || sr.statusService === 'CANCEL') {
+        if (sr.statusService && TERMINAL_SR_STATUSES.has(sr.statusService)) {
           throw new BadRequestException(
             `Tiket ${ticketNumber} sudah ${sr.statusService} dan tidak dapat diubah.`
           );
@@ -686,7 +694,7 @@ export class ServiceRequestService {
           await tx
             .update(serviceRequests)
             .set({ problemDescription: dto.problemDescription.trim() })
-            .where(eq(serviceRequests.ticketNumber, ticketNumber));
+            .where(eq(serviceRequests.id, sr.id));
         }
 
         if (dto.parts && dto.parts.length > 0) {
@@ -704,11 +712,12 @@ export class ServiceRequestService {
           }
         }
 
-        const today = new Date().toISOString().split('T')[0];
+        const today = getBusinessDate();
         await tx
           .update(serviceRequests)
           .set({
             statusService: dto.newStatus,
+            updatedAt: new Date(),
             ...(dto.newStatus === 'CHECK' && !sr.checkDate
               ? { checkDate: today }
               : {}),
@@ -728,14 +737,14 @@ export class ServiceRequestService {
                 }
               : {}),
           })
-          .where(eq(serviceRequests.ticketNumber, ticketNumber));
+          .where(eq(serviceRequests.id, sr.id));
 
         await this.activityService.addActivity(
           tx,
           sr.id,
           'DIAGNOSIS_UPDATED',
           `Status → ${dto.newStatus}${dto.parts?.length ? `, ${dto.parts.length} part diusulkan` : ''}`,
-          dto.performedBy ?? null
+          performedBy
         );
 
         return {
@@ -776,11 +785,13 @@ export class ServiceRequestService {
     return result;
   }
 
-  async saveQuote(ticketNumber: string, dto: SaveQuoteDto) {
+  async saveQuote(
+    ticketNumber: string,
+    dto: SaveQuoteDto,
+    performedBy: number | null
+  ) {
     return this.db.transaction(async (tx) => {
-      const sr = await tx.query.serviceRequests.findFirst({
-        where: eq(serviceRequests.ticketNumber, ticketNumber),
-      });
+      const sr = await this.lockServiceRequest(tx, ticketNumber);
       if (!sr)
         throw new NotFoundException(`Tiket ${ticketNumber} tidak ditemukan.`);
 
@@ -793,7 +804,7 @@ export class ServiceRequestService {
       const parts = await tx.query.orderParts.findMany({
         where: and(
           eq(orderParts.serviceRequestId, sr.id),
-          ne(orderParts.status, 'CANCELLED' as any)
+          ne(orderParts.status, 'CANCELLED')
         ),
       });
 
@@ -821,7 +832,7 @@ export class ServiceRequestService {
         sr.id,
         'QUOTE_SAVED',
         `Penawaran tersimpan: Jasa Rp${Number(dto.serviceFee).toLocaleString('id-ID')}, Part Rp${totalPartFee.toLocaleString('id-ID')}`,
-        dto.performedBy ?? null
+        performedBy
       );
 
       return {
@@ -833,21 +844,34 @@ export class ServiceRequestService {
     });
   }
 
-  async cancelQuote(ticketNumber: string, dto: CancelQuoteDto) {
+  async cancelQuote(ticketNumber: string, performedBy: number | null) {
     return this.db.transaction(async (tx) => {
-      const sr = await tx.query.serviceRequests.findFirst({
-        where: eq(serviceRequests.ticketNumber, ticketNumber),
-      });
+      const sr = await this.lockServiceRequest(tx, ticketNumber);
       if (!sr)
         throw new NotFoundException(`Tiket ${ticketNumber} tidak ditemukan.`);
 
-      if (sr.statusService !== 'WAITING_APPROVE') {
-        throw new BadRequestException(
-          `Pembatalan hanya bisa dilakukan pada status WAITING_APPROVE. Status saat ini: ${sr.statusService}`
-        );
-      }
+      // Aturan transisi (termasuk CANCEL dari status non-terminal) dijaga
+      // oleh state machine agar konsisten dengan UI.
+      this.stateMachine.validate(sr.statusService as SrStatusType, 'CANCEL');
 
-      this.stateMachine.validate(sr.statusService, 'CANCEL');
+      const activeParts = await tx.query.orderParts.findMany({
+        where: and(
+          eq(orderParts.serviceRequestId, sr.id),
+          ne(orderParts.status, 'CANCELLED')
+        ),
+      });
+
+      if (activeParts.length > 0) {
+        await tx
+          .update(orderParts)
+          .set({ status: 'CANCELLED', updatedAt: new Date() })
+          .where(
+            and(
+              eq(orderParts.serviceRequestId, sr.id),
+              ne(orderParts.status, 'CANCELLED')
+            )
+          );
+      }
 
       await tx
         .update(serviceRequests)
@@ -855,29 +879,31 @@ export class ServiceRequestService {
           statusService: 'CANCEL',
           updatedAt: new Date(),
         })
-        .where(eq(serviceRequests.ticketNumber, ticketNumber));
+        .where(eq(serviceRequests.id, sr.id));
 
       await this.activityService.addActivity(
         tx,
         sr.id,
         'QUOTE_REJECTED',
-        'Penawaran ditolak pelanggan. Tiket dibatalkan.',
-        dto.performedBy ?? null
+        activeParts.length > 0
+          ? `Penawaran ditolak pelanggan. Tiket dibatalkan dan ${activeParts.length} part dibatalkan.`
+          : 'Penawaran ditolak pelanggan. Tiket dibatalkan.',
+        performedBy
       );
 
       return {
         success: true,
         ticketNumber,
         newStatus: 'CANCEL',
+        cancelledParts: activeParts.length,
       };
     });
   }
 
-  async approveQuote(ticketNumber: string, dto: ApproveQuoteDto) {
-    return this.db.transaction(async (tx) => {
-      const sr = await tx.query.serviceRequests.findFirst({
-        where: eq(serviceRequests.ticketNumber, ticketNumber),
-      });
+  async approveQuote(ticketNumber: string, performedBy: number | null) {
+    const pendingStockEvents: StockLevelChangedEvent[] = [];
+    const result = await this.db.transaction(async (tx) => {
+      const sr = await this.lockServiceRequest(tx, ticketNumber);
       if (!sr)
         throw new NotFoundException(`Tiket ${ticketNumber} tidak ditemukan.`);
 
@@ -894,14 +920,13 @@ export class ServiceRequestService {
         );
       }
 
-      // Himipunan part yang sama dipakai saveQuote, approveQuote, dan
-      // invoice: semua yang belum dibatalkan. Sebelumnya approve hanya
-      // menghitung PROPOSED, sehingga part berstatus lain ikut terhitung
-      // di saveQuote/invoice tanpa pernah dipotong dari stok.
+      // Himpunan part yang sama dipakai saveQuote, approveQuote, dan
+      // invoice: semua yang belum dibatalkan. Part IN_STOCK lama tetap
+      // dihitung untuk fee, tetapi tidak diproses ulang stoknya.
       const parts = await tx.query.orderParts.findMany({
         where: and(
           eq(orderParts.serviceRequestId, sr.id),
-          ne(orderParts.status, 'CANCELLED' as any)
+          ne(orderParts.status, 'CANCELLED')
         ),
       });
 
@@ -949,75 +974,48 @@ export class ServiceRequestService {
         }
       }
 
-      let allInStock = true;
-      for (const part of parts) {
-        const sparePart = await tx.query.spareParts.findFirst({
-          where: eq(spareParts.id, part.sparePartId!),
-          columns: { id: true, stock: true, partName: true },
-        });
+      // Hanya part yang belum direservasi (PROPOSED/OUT_OF_STOCK) yang
+      // diproses. Part IN_STOCK dari approval sebelumnya tidak dipotong
+      // ulang. Part yang tersedia tetap direservasi walau part lain kurang.
+      const fulfillment = await fulfillUnreservedParts(
+        tx,
+        this.stockCommand,
+        ticketNumber,
+        performedBy,
+        parts
+      );
+      pendingStockEvents.push(...fulfillment.events);
 
-        if (!sparePart || sparePart.stock < part.quantity) {
-          allInStock = false;
-          await tx
-            .update(orderParts)
-            .set({ status: 'OUT_OF_STOCK' })
-            .where(eq(orderParts.id, part.id));
-        }
-      }
+      const allInStock = fulfillment.allReserved;
+      const newStatus = allInStock ? 'SERVICE' : 'AWAITING_PARTS';
 
-      let newStatus: string;
-      if (allInStock) {
-        newStatus = 'SERVICE';
-        for (const part of parts) {
-          const sparePart = await tx.query.spareParts.findFirst({
-            where: eq(spareParts.id, part.sparePartId!),
-            columns: { id: true, stock: true },
-          });
-
-          if (sparePart) {
-            await this.stockCommand.reserveStock(
-              sparePart.id,
-              part.quantity,
-              ticketNumber,
-              dto.performedBy ?? null,
-              tx
-            );
-          }
-
-          await tx
-            .update(orderParts)
-            .set({ status: 'IN_STOCK' })
-            .where(eq(orderParts.id, part.id));
-        }
-      } else {
-        newStatus = 'AWAITING_PARTS';
-      }
-
-      this.stateMachine.validate(sr.statusService, newStatus as SrStatusType);
+      this.stateMachine.validate(sr.statusService, newStatus);
 
       const totalPartFee = parts.reduce((sum, p) => {
         return sum + (p.priceAtAction ?? 0) * p.quantity;
       }, 0);
+      const today = getBusinessDate();
 
       await tx
         .update(serviceRequests)
         .set({
-          statusService: newStatus as StatusServiceType,
-          approveDate: new Date().toISOString().split('T')[0],
-          ...(allInStock && !sr.spDate
-            ? { spDate: new Date().toISOString().split('T')[0] }
-            : {}),
+          statusService: newStatus,
+          approveDate: today,
+          ...(allInStock && !sr.spDate ? { spDate: today } : {}),
+          updatedAt: new Date(),
         })
-        .where(eq(serviceRequests.ticketNumber, ticketNumber));
+        .where(eq(serviceRequests.id, sr.id));
 
       await this.activityService.addActivity(
         tx,
         sr.id,
         'QUOTE_APPROVED',
         allInStock
-          ? `Penawaran disetujui. ${parts.length} part dipotong dari stok. Status → SERVICE`
-          : `Penawaran disetujui. ${parts.length} part, sebagian tidak tersedia. Status → AWAITING_PARTS`,
-        dto.performedBy ?? null
+          ? fulfillment.reservedCount > 0
+            ? `Penawaran disetujui. ${fulfillment.reservedCount} part dipotong dari stok. Status → SERVICE`
+            : `Penawaran disetujui. Tidak ada part baru yang perlu dipotong. Status → SERVICE`
+          : `Penawaran disetujui. ${fulfillment.reservedCount} part dipotong, ${fulfillment.awaitingCount} part menunggu stok. Status → AWAITING_PARTS`,
+        performedBy
       );
 
       return {
@@ -1027,16 +1025,21 @@ export class ServiceRequestService {
         allInStock,
         partFee: totalPartFee,
         serviceFee: sr.serviceFee,
-        partsProcessed: parts.length,
+        partsProcessed: fulfillment.reservedCount,
+        reservedCount: fulfillment.reservedCount,
+        awaitingCount: fulfillment.awaitingCount,
       };
     });
+
+    emitStockLevelEvents(this.stockCommand, pendingStockEvents);
+
+    return result;
   }
 
-  async retryAwaitingParts(ticketNumber: string, dto: CancelQuoteDto) {
-    return this.db.transaction(async (tx) => {
-      const sr = await tx.query.serviceRequests.findFirst({
-        where: eq(serviceRequests.ticketNumber, ticketNumber),
-      });
+  async retryAwaitingParts(ticketNumber: string, performedBy: number | null) {
+    const pendingStockEvents: StockLevelChangedEvent[] = [];
+    const result = await this.db.transaction(async (tx) => {
+      const sr = await this.lockServiceRequest(tx, ticketNumber);
       if (!sr)
         throw new NotFoundException(`Tiket ${ticketNumber} tidak ditemukan.`);
 
@@ -1046,68 +1049,49 @@ export class ServiceRequestService {
         );
       }
 
-      const outOfStockParts = await tx.query.orderParts.findMany({
+      const parts = await tx.query.orderParts.findMany({
         where: and(
           eq(orderParts.serviceRequestId, sr.id),
-          eq(orderParts.status, 'OUT_OF_STOCK')
+          ne(orderParts.status, 'CANCELLED')
         ),
       });
 
-      if (outOfStockParts.length === 0) {
+      const unreservedParts = parts.filter((p) =>
+        isUnreservedPartStatus(p.status)
+      );
+      if (unreservedParts.length === 0) {
         throw new BadRequestException('Tidak ada part yang menunggu stok.');
       }
 
-      let allAvailable = true;
-      for (const op of outOfStockParts) {
-        const sp = await tx.query.spareParts.findFirst({
-          where: eq(spareParts.id, op.sparePartId!),
-          columns: { id: true, stock: true, partName: true },
-        });
-        if (!sp || sp.stock < op.quantity) {
-          allAvailable = false;
-          break;
-        }
-      }
+      const fulfillment = await fulfillUnreservedParts(
+        tx,
+        this.stockCommand,
+        ticketNumber,
+        performedBy,
+        parts
+      );
+      pendingStockEvents.push(...fulfillment.events);
 
-      if (!allAvailable) {
+      if (!fulfillment.allReserved) {
         return {
           success: true,
           ticketNumber,
           newStatus: 'AWAITING_PARTS',
           available: false,
           message: 'Stok masih belum mencukupi untuk semua part.',
+          reservedCount: fulfillment.reservedCount,
+          awaitingCount: fulfillment.awaitingCount,
         };
-      }
-
-      for (const op of outOfStockParts) {
-        const sp = await tx.query.spareParts.findFirst({
-          where: eq(spareParts.id, op.sparePartId!),
-          columns: { id: true, stock: true },
-        });
-
-        if (sp) {
-          await this.stockCommand.reserveStock(
-            sp.id,
-            op.quantity,
-            ticketNumber,
-            dto.performedBy ?? null,
-            tx
-          );
-        }
-
-        await tx
-          .update(orderParts)
-          .set({ status: 'IN_STOCK' })
-          .where(eq(orderParts.id, op.id));
       }
 
       this.stateMachine.validate(sr.statusService, 'SERVICE');
 
+      const today = getBusinessDate();
       await tx
         .update(serviceRequests)
         .set({
           statusService: 'SERVICE',
-          spDate: new Date().toISOString().split('T')[0],
+          spDate: sr.spDate ?? today,
           updatedAt: new Date(),
         })
         .where(eq(serviceRequests.id, sr.id));
@@ -1116,8 +1100,8 @@ export class ServiceRequestService {
         tx,
         sr.id,
         'SR_STOCK_RETRY',
-        `Cek ulang stok: ${outOfStockParts.length} part tersedia. Status → SERVICE`,
-        dto.performedBy ?? null
+        `Cek ulang stok: ${fulfillment.reservedCount} part tersedia. Status → SERVICE`,
+        performedBy
       );
 
       return {
@@ -1125,16 +1109,20 @@ export class ServiceRequestService {
         ticketNumber,
         newStatus: 'SERVICE',
         available: true,
-        partsProcessed: outOfStockParts.length,
+        partsProcessed: fulfillment.reservedCount,
+        reservedCount: fulfillment.reservedCount,
+        awaitingCount: fulfillment.awaitingCount,
       };
     });
+
+    emitStockLevelEvents(this.stockCommand, pendingStockEvents);
+
+    return result;
   }
 
-  async closeTicket(ticketNumber: string, dto: { performedBy?: number }) {
+  async closeTicket(ticketNumber: string, performedBy: number | null) {
     return this.db.transaction(async (tx) => {
-      const sr = await tx.query.serviceRequests.findFirst({
-        where: eq(serviceRequests.ticketNumber, ticketNumber),
-      });
+      const sr = await this.lockServiceRequest(tx, ticketNumber);
       if (!sr)
         throw new NotFoundException(`Tiket ${ticketNumber} tidak ditemukan.`);
 
@@ -1162,7 +1150,7 @@ export class ServiceRequestService {
 
       this.stateMachine.validate(sr.statusService, 'CLOSED');
 
-      const today = new Date().toISOString().split('T')[0];
+      const today = getBusinessDate();
 
       await tx
         .update(serviceRequests)
@@ -1180,7 +1168,7 @@ export class ServiceRequestService {
         sr.id,
         'SR_CLOSE',
         `Tiket ditutup. Status: ${sr.statusService} → CLOSED`,
-        dto.performedBy ?? null
+        performedBy
       );
 
       return { success: true, ticketNumber, newStatus: 'CLOSED' };

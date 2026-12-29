@@ -160,9 +160,7 @@ export class PartCompatibilityService {
       const valid = new Set(models.map((m) => m.id));
       const invalid = uniqueIds.filter((id) => !valid.has(id));
       if (invalid.length > 0) {
-        throw new Error(
-          `Model ID tidak dikenal: ${invalid.join(', ')}.`
-        );
+        throw new Error(`Model ID tidak dikenal: ${invalid.join(', ')}.`);
       }
     }
     await targetDb

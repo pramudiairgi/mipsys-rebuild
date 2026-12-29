@@ -18,9 +18,11 @@ import { DiagnoseSrDto } from './dto/diagnose-sr.dto';
 import { ApproveQuoteDto } from './dto/approve-quote.dto';
 import { SaveQuoteDto } from './dto/save-quote.dto';
 import { CancelQuoteDto } from './dto/cancel-quote.dto';
+import { CloseServiceRequestDto } from './dto/close-service-request.dto';
 import { CurrentStaffId } from '../auth/current-staff-id.decorator';
 import { Roles } from '../auth/roles.decorator';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { getBusinessDate } from '../common/utils/business-date';
 
 @ApiTags('Service Requests')
 @ApiBearerAuth('access-token')
@@ -82,7 +84,7 @@ export class ServiceRequestsController {
       endDate,
       attention: this.parseBoolean(attention),
     });
-    const date = new Date().toISOString().slice(0, 10);
+    const date = getBusinessDate();
     res!.set({
       'Content-Type':
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -132,7 +134,7 @@ export class ServiceRequestsController {
     // staff tercatat sebagai null (kolom admin_id nullable).
     return await this.serviceRequestService.createEntry(
       createDto,
-      staffId ?? null,
+      staffId ?? null
     );
   }
 
@@ -141,11 +143,13 @@ export class ServiceRequestsController {
   @HttpCode(HttpStatus.OK)
   async update(
     @Param('ticketNumber') ticketNumber: string,
-    @Body() updateDto: UpdateServiceRequestDto
+    @Body() updateDto: UpdateServiceRequestDto,
+    @CurrentStaffId() staffId: number | null
   ) {
     return await this.serviceRequestService.updateEntry(
       ticketNumber,
-      updateDto as any
+      updateDto,
+      staffId
     );
   }
 
@@ -155,12 +159,10 @@ export class ServiceRequestsController {
   async diagnose(
     @Param('ticketNumber') ticketNumber: string,
     @Body() dto: DiagnoseSrDto,
-    @CurrentStaffId() staffId: number | null,
+    @CurrentStaffId() staffId: number | null
   ) {
-    // Actor selalu dari JWT (server-authoritative). Nilai dari client
-    // diabaikan agar tidak bisa spoofing / melanggar FK staff(id).
-    dto.performedBy = staffId ?? undefined;
-    return this.serviceRequestService.diagnose(ticketNumber, dto);
+    // Actor selalu dari JWT (server-authoritative).
+    return this.serviceRequestService.diagnose(ticketNumber, dto, staffId);
   }
 
   @Post(':ticketNumber/save-quote')
@@ -169,10 +171,9 @@ export class ServiceRequestsController {
   async saveQuote(
     @Param('ticketNumber') ticketNumber: string,
     @Body() dto: SaveQuoteDto,
-    @CurrentStaffId() staffId: number | null,
+    @CurrentStaffId() staffId: number | null
   ) {
-    (dto as any).performedBy = staffId ?? undefined;
-    return this.serviceRequestService.saveQuote(ticketNumber, dto);
+    return this.serviceRequestService.saveQuote(ticketNumber, dto, staffId);
   }
 
   @Post(':ticketNumber/cancel-quote')
@@ -180,11 +181,10 @@ export class ServiceRequestsController {
   @HttpCode(HttpStatus.OK)
   async cancelQuote(
     @Param('ticketNumber') ticketNumber: string,
-    @Body() dto: CancelQuoteDto,
-    @CurrentStaffId() staffId: number | null,
+    @Body() _dto: CancelQuoteDto,
+    @CurrentStaffId() staffId: number | null
   ) {
-    dto.performedBy = staffId ?? undefined;
-    return this.serviceRequestService.cancelQuote(ticketNumber, dto);
+    return this.serviceRequestService.cancelQuote(ticketNumber, staffId);
   }
 
   @Post(':ticketNumber/retry-awaiting-parts')
@@ -192,11 +192,10 @@ export class ServiceRequestsController {
   @HttpCode(HttpStatus.OK)
   async retryAwaitingParts(
     @Param('ticketNumber') ticketNumber: string,
-    @Body() dto: CancelQuoteDto,
-    @CurrentStaffId() staffId: number | null,
+    @Body() _dto: CancelQuoteDto,
+    @CurrentStaffId() staffId: number | null
   ) {
-    dto.performedBy = staffId ?? undefined;
-    return this.serviceRequestService.retryAwaitingParts(ticketNumber, dto);
+    return this.serviceRequestService.retryAwaitingParts(ticketNumber, staffId);
   }
 
   @Post(':ticketNumber/close')
@@ -204,11 +203,10 @@ export class ServiceRequestsController {
   @HttpCode(HttpStatus.OK)
   async closeTicket(
     @Param('ticketNumber') ticketNumber: string,
-    @Body() dto: { performedBy?: number },
-    @CurrentStaffId() staffId: number | null,
+    @Body() _dto: CloseServiceRequestDto,
+    @CurrentStaffId() staffId: number | null
   ) {
-    dto.performedBy = staffId ?? undefined;
-    return this.serviceRequestService.closeTicket(ticketNumber, dto);
+    return this.serviceRequestService.closeTicket(ticketNumber, staffId);
   }
 
   @Post(':ticketNumber/approve-quote')
@@ -216,10 +214,9 @@ export class ServiceRequestsController {
   @HttpCode(HttpStatus.OK)
   async approveQuote(
     @Param('ticketNumber') ticketNumber: string,
-    @Body() dto: ApproveQuoteDto,
-    @CurrentStaffId() staffId: number | null,
+    @Body() _dto: ApproveQuoteDto,
+    @CurrentStaffId() staffId: number | null
   ) {
-    (dto as any).performedBy = staffId ?? undefined;
-    return this.serviceRequestService.approveQuote(ticketNumber, dto);
+    return this.serviceRequestService.approveQuote(ticketNumber, staffId);
   }
 }

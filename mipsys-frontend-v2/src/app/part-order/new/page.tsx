@@ -1,6 +1,12 @@
 'use client';
 
-import { useState, useEffect, use, useRef } from 'react';
+import {
+  useState,
+  useEffect,
+  use,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import {
@@ -35,7 +41,14 @@ import {
   useUpdatePurchaseOrder,
 } from '@/src/features/part-order/hooks/usePurchaseOrder';
 import { poApi } from '@/src/features/part-order/api/po-api';
-import { inventoryApi } from '@/src/features/inventory/api/inventory-api';
+import {
+  inventoryApi,
+  type InventoryPart,
+} from '@/src/features/inventory/api/inventory-api';
+import {
+  suppliersApi,
+  Supplier,
+} from '@/src/features/suppliers/api/suppliers-api';
 import { cn } from '@/src/lib/utils';
 
 interface OrderItem {
@@ -49,17 +62,9 @@ interface OrderItem {
   isEditing: boolean;
 }
 
-interface MasterPartOption {
-  id: number;
-  partCode: string;
-  partName: string;
-  stock: number;
-  minStock: number;
-  price: number;
-  modelName?: string;
-  isUniversal?: boolean;
-  compatibleModels?: string[];
-}
+type MasterPartOption = InventoryPart;
+
+const subscribeToHydration = () => () => {};
 
 export default function NewPartOrderPage({
   searchParams,
@@ -69,9 +74,14 @@ export default function NewPartOrderPage({
   const router = useRouter();
   const { create, isSubmitting } = useCreatePurchaseOrder();
   const { update, isSubmitting: isUpdating } = useUpdatePurchaseOrder();
-  const [mounted, setMounted] = useState(false);
-  const [supplier, setSupplier] = useState('EPSON');
-  const [supplierCustom, setSupplierCustom] = useState(false);
+  const mounted = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false,
+  );
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [supplierId, setSupplierId] = useState('');
+  const [loadingSuppliers, setLoadingSuppliers] = useState(true);
   const [categories, setCategories] = useState<string[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
 
@@ -91,21 +101,34 @@ export default function NewPartOrderPage({
   const isEditMode = editId !== null;
 
   useEffect(() => {
-    setMounted(true);
+    const timers = searchTimers.current;
+    let cancelled = false;
     inventoryApi
       .getModels()
-      .then(setCategories)
-      .catch(() => { });
+      .then((models) => {
+        if (!cancelled) setCategories(models);
+      })
+      .catch(() => {
+        if (!cancelled) setCategories([]);
+      });
 
-    if (isEditMode && editId) {
-      poApi
-        .getById(editId)
-        .then((po) => {
-          setSupplier(po.supplierName);
-          setSupplierCustom(
-            !!po.supplierName &&
-            po.supplierName.trim().toUpperCase() !== 'EPSON',
+    const load = async () => {
+      setLoadingSuppliers(true);
+      try {
+        const [supplierList, po] = await Promise.all([
+          suppliersApi.getAll(),
+          isEditMode && editId ? poApi.getById(editId) : Promise.resolve(null),
+        ]);
+        if (cancelled) return;
+        setSuppliers(supplierList);
+
+        if (po) {
+          const match = supplierList.find(
+            (s) =>
+              s.name.trim().toLowerCase() ===
+              po.supplierName.trim().toLowerCase(),
           );
+          if (match) setSupplierId(String(match.id));
           setItems(
             po.items?.map((item, i) => ({
               id: String(item.id || i),
@@ -117,30 +140,53 @@ export default function NewPartOrderPage({
               isEditing: false,
             })) || [],
           );
-        })
-        .catch(() => { });
-    }
+        } else {
+          const defaultSupplier =
+            supplierList.find((s) => s.isActive && s.isDefault) ??
+            supplierList.find((s) => s.isActive);
+          if (defaultSupplier) setSupplierId(String(defaultSupplier.id));
+        }
+      } catch {
+        if (!cancelled) {
+          toast.error('Gagal memuat data supplier');
+        }
+      } finally {
+        if (!cancelled) setLoadingSuppliers(false);
+      }
+    };
+    load();
+
     return () => {
-      Object.values(searchTimers.current).forEach(clearTimeout);
+      cancelled = true;
+      Object.values(timers).forEach(clearTimeout);
     };
   }, [isEditMode, editId]);
 
-  const normalizeName = (v: string) => v.trim().toLowerCase();
+  const activeSuppliers = suppliers.filter(
+    (s) => s.isActive || String(s.id) === supplierId,
+  );
 
-  const isDuplicatePart = (
-    candidate: { sparePartId?: number; partName: string; modelName: string },
-    excludeId?: string,
-  ) =>
-    items.some((it) => {
-      if (it.id === excludeId) return false;
-      if (candidate.sparePartId && it.sparePartId)
-        return it.sparePartId === candidate.sparePartId;
-      return (
-        normalizeName(it.partName) === normalizeName(candidate.partName) &&
-        normalizeName(it.modelName || '') ===
-        normalizeName(candidate.modelName || '')
+  const normalizeName = (v: string) => v.trim().toLowerCase();
+  const normalizeModel = (v: string) =>
+    (v ?? '').toLowerCase().replace(/epson/g, '').replace(/[^a-z0-9]/g, '');
+
+  const resolvePartModelName = (
+    part: MasterPartOption,
+    currentModel: string,
+  ): string => {
+    const candidates = part.isUniversal
+      ? [part.modelName ?? '', ...(part.compatibleModels ?? [])]
+      : [...(part.compatibleModels ?? []), part.modelName ?? ''];
+
+    for (const candidate of candidates.filter(Boolean)) {
+      const key = normalizeModel(candidate);
+      const matched = categories.find(
+        (option) => normalizeModel(option) === key,
       );
-    });
+      if (matched) return matched;
+    }
+    return part.modelName || currentModel;
+  };
 
   const handlePartSearch = (rowId: string, query: string) => {
     updateItem(rowId, 'partName', query);
@@ -155,13 +201,13 @@ export default function NewPartOrderPage({
     searchTimers.current[rowId] = setTimeout(async () => {
       try {
         const results = await inventoryApi.searchParts(query.trim());
-        const filtered = (Array.isArray(results) ? results : []).filter(
-          (p: any) =>
+        const filtered = results.filter(
+          (p) =>
             !items.some(
               (it) =>
                 it.id !== rowId && it.sparePartId && it.sparePartId === p.id,
             ),
-        ) as unknown as MasterPartOption[];
+        );
         setPartSearch((prev) => ({ ...prev, [rowId]: filtered }));
       } catch {
         setPartSearch((prev) => ({ ...prev, [rowId]: [] }));
@@ -187,8 +233,7 @@ export default function NewPartOrderPage({
             ...it,
             sparePartId: part.id,
             partName: part.partName,
-            modelName:
-              part.compatibleModels?.[0] || part.modelName || it.modelName,
+            modelName: resolvePartModelName(part, it.modelName),
             price: Number(part.price ?? 0),
             stock: part.stock,
           }
@@ -247,7 +292,7 @@ export default function NewPartOrderPage({
 
   const validate = (): string[] => {
     const errs: string[] = [];
-    if (!supplier.trim()) errs.push('Nama supplier wajib diisi.');
+    if (!supplierId) errs.push('Supplier wajib dipilih dari master.');
     const seen = new Set<string>();
     for (const item of items) {
       if (!item.partName.trim())
@@ -272,8 +317,7 @@ export default function NewPartOrderPage({
     if (errs.length > 0) return;
 
     const payload = {
-      supplierName: supplier,
-      requestedBy: 1,
+      supplierId: Number(supplierId),
       items: items.map((item) => ({
         sparePartId: item.sparePartId,
         partName: item.partName || undefined,
@@ -283,12 +327,16 @@ export default function NewPartOrderPage({
       })),
     };
 
-    if (isEditMode && editId) {
-      await update(editId, payload);
-    } else {
-      await create(payload);
+    try {
+      if (isEditMode && editId) {
+        await update(editId, payload);
+      } else {
+        await create(payload);
+      }
+      router.push('/part-order');
+    } catch {
+      // Pesan error sudah ditampilkan oleh hook mutation.
     }
-    router.push('/part-order');
   };
 
   if (!mounted) {
@@ -370,40 +418,38 @@ export default function NewPartOrderPage({
             <CardContent className="p-6 flex flex-col gap-5">
               <div className="flex flex-col gap-2">
                 <label className="micro-label text-[var(--muted-foreground)] ml-1">
-                  Nama Supplier
+                  Supplier
                 </label>
                 <Select
-                  value={supplierCustom ? 'LAINNYA' : 'EPSON'}
-                  onValueChange={(value) => {
-                    if (value === 'LAINNYA') {
-                      setSupplierCustom(true);
-                      setSupplier('');
-                    } else {
-                      setSupplierCustom(false);
-                      setSupplier('EPSON');
-                    }
-                  }}
+                  value={supplierId || undefined}
+                  onValueChange={setSupplierId}
+                  disabled={loadingSuppliers || activeSuppliers.length === 0}
                 >
                   <SelectTrigger
                     className="w-full h-12 rounded-xl border border-border/15 bg-[var(--muted)]/50 font-bold"
                     aria-label="Pilih supplier"
                   >
-                    <SelectValue placeholder="Pilih Supplier" />
+                    <SelectValue
+                      placeholder={
+                        loadingSuppliers
+                          ? 'Memuat supplier...'
+                          : 'Pilih Supplier'
+                      }
+                    />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="EPSON">EPSON</SelectItem>
-                    <SelectItem value="LAINNYA">
-                      Lainnya (input manual)
-                    </SelectItem>
+                    {activeSuppliers.map((s) => (
+                      <SelectItem key={s.id} value={String(s.id)}>
+                        {s.name}
+                        {s.isDefault ? ' (Default)' : ''}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
-                {supplierCustom && (
-                  <Input
-                    value={supplier}
-                    onChange={(e) => setSupplier(e.target.value)}
-                    placeholder="Nama supplier lain"
-                    className="rounded-xl border border-border/15 h-12 font-bold focus:border-primary transition-all text-[var(--foreground)] bg-[var(--muted)]/50"
-                  />
+                {!loadingSuppliers && activeSuppliers.length === 0 && (
+                  <p className="text-[11px] text-[var(--destructive)] font-bold">
+                    Belum ada supplier aktif. Tambahkan supplier di Master Data.
+                  </p>
                 )}
               </div>
             </CardContent>
@@ -459,7 +505,8 @@ export default function NewPartOrderPage({
                                   Dari master #{item.sparePartId}
                                   {typeof item.stock === 'number'
                                     ? ` • Stok: ${item.stock}`
-                                    : ''}
+                                    : ''}{' '}
+                                  • Model mengikuti master
                                 </p>
                               ) : (
                                 item.partName.trim().length >= 2 && (
@@ -568,26 +615,38 @@ export default function NewPartOrderPage({
                         </td>
                         <td className="p-4">
                           {item.isEditing ? (
-                            <Select
-                              value={item.modelName}
-                              onValueChange={(value) =>
-                                updateItem(item.id, 'modelName', value)
-                              }
-                            >
-                              <SelectTrigger
-                                className="w-full"
-                                aria-label="Pilih model printer"
+                            item.sparePartId ? (
+                              <div
+                                className="flex h-11 items-center rounded-xl border border-border/30 bg-[var(--muted)]/50 px-3 text-sm font-bold text-[var(--foreground)]"
+                                title="Model mengikuti part master. Untuk model lain, ketik nama part manual atau tambah baris baru."
+                                aria-readonly="true"
                               >
-                                <SelectValue placeholder="Pilih Model" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {categories.map((model) => (
-                                  <SelectItem key={model} value={model}>
-                                    {model}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                                <span className="truncate">
+                                  {item.modelName || '-'}
+                                </span>
+                              </div>
+                            ) : (
+                              <Select
+                                value={item.modelName}
+                                onValueChange={(value) =>
+                                  updateItem(item.id, 'modelName', value)
+                                }
+                              >
+                                <SelectTrigger
+                                  className="w-full"
+                                  aria-label="Pilih model printer"
+                                >
+                                  <SelectValue placeholder="Pilih Model" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {categories.map((model) => (
+                                    <SelectItem key={model} value={model}>
+                                      {model}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            )
                           ) : (
                             <p className="font-bold text-[var(--foreground)] pl-3">
                               {item.modelName || '-'}

@@ -14,6 +14,7 @@ import { stockMovements } from './stock-movement.schema';
 import { paymentHistories } from './payment-history.schema';
 import { expenses } from './expense.schema';
 import { invoices } from './invoice.schema';
+import { suppliers } from './supplier.schema';
 
 export const serviceRequestsRelations = relations(
   serviceRequests,
@@ -84,7 +85,16 @@ export const sparePartsRelations = relations(spareParts, ({ one, many }) => ({
     fields: [spareParts.categoryModelId],
     references: [categoryModels.id],
   }),
+  preferredSupplier: one(suppliers, {
+    fields: [spareParts.preferredSupplierId],
+    references: [suppliers.id],
+    relationName: 'preferredSupplier',
+  }),
   compatibilities: many(partModelCompatibilities),
+}));
+
+export const suppliersRelations = relations(suppliers, ({ many }) => ({
+  preferredParts: many(spareParts, { relationName: 'preferredSupplier' }),
 }));
 
 export const partModelCompatibilitiesRelations = relations(

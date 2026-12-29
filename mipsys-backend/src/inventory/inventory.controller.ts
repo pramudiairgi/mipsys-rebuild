@@ -60,13 +60,13 @@ export class InventoryController {
   async reserveStock(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ReserveStockDto,
-    @CurrentStaffId() staffId: number | null,
+    @CurrentStaffId() staffId: number | null
   ) {
     return this.stockCommand.reserveStock(
       id,
       dto.quantity,
       dto.srTicketNumber,
-      staffId ?? null,
+      staffId ?? null
     );
   }
 

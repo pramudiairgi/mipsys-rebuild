@@ -207,9 +207,7 @@ const ServiceRequestDetail = () => {
     if (!ticketNumber) return;
     dispatch({ type: 'isApproving', payload: true });
     try {
-      const result = await srApi.approveQuote(ticketNumber, {
-        performedBy: user?.staffId,
-      });
+      const result = await srApi.approveQuote(ticketNumber);
 
       if (result.allInStock) {
         toast.success(
@@ -244,7 +242,7 @@ const ServiceRequestDetail = () => {
     if (!ticketNumber) return;
     dispatch({ type: 'isCancelling', payload: true });
     try {
-      await srApi.cancelQuote(ticketNumber, { performedBy: user?.staffId });
+      await srApi.cancelQuote(ticketNumber);
       toast.success('Tiket dibatalkan.');
       await refetch();
     } catch (error) {
@@ -261,7 +259,7 @@ const ServiceRequestDetail = () => {
     if (!ticketNumber) return;
     dispatch({ type: 'isClosing', payload: true });
     try {
-      await srApi.closeTicket(ticketNumber, { performedBy: user?.staffId });
+      await srApi.closeTicket(ticketNumber);
       toast.success('Tiket ditutup.');
       await refetch();
     } catch (error) {
@@ -278,9 +276,7 @@ const ServiceRequestDetail = () => {
     if (!ticketNumber) return;
     dispatch({ type: 'isRetryingStock', payload: true });
     try {
-      const result = await srApi.retryAwaitingParts(ticketNumber, {
-        performedBy: user?.staffId,
-      });
+      const result = await srApi.retryAwaitingParts(ticketNumber);
 
       if (result.available) {
         toast.success(
@@ -306,7 +302,6 @@ const ServiceRequestDetail = () => {
       const res = await srApi.diagnose(ticketNumber, {
         newStatus: 'DONE',
         parts: [],
-        performedBy: user?.staffId,
       });
       toast.success('Service selesai!');
       if (res.invoice) {

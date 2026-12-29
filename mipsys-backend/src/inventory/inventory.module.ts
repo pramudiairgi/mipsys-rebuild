@@ -8,15 +8,18 @@ import { InventoryWriteService } from './inventory-write.service';
 import { StockCommandService } from './stock-command.service';
 import { PartCompatibilityService } from './part-compatibility.service';
 import { InventoryListener } from './listeners/inventory.listener';
+import { InventoryPolicyService } from './inventory-policy.service';
+import { SuppliersModule } from '../suppliers/suppliers.module';
 
 @Module({
-  imports: [DatabaseModule, StockMovementsModule],
+  imports: [DatabaseModule, StockMovementsModule, SuppliersModule],
   controllers: [InventoryController, SparePartsController],
   providers: [
     InventoryReadService,
     InventoryWriteService,
     StockCommandService,
     PartCompatibilityService,
+    InventoryPolicyService,
     InventoryListener,
   ],
   exports: [
@@ -24,6 +27,7 @@ import { InventoryListener } from './listeners/inventory.listener';
     InventoryWriteService,
     StockCommandService,
     PartCompatibilityService,
+    InventoryPolicyService,
   ],
 })
 export class InventoryModule {}

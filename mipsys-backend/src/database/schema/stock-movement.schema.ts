@@ -37,7 +37,7 @@ export const stockMovements = pgTable(
     ),
     partCreatedIdx: index('sm_part_created_idx').on(
       table.sparePartId,
-      table.createdAt,
+      table.createdAt
     ),
   })
 );

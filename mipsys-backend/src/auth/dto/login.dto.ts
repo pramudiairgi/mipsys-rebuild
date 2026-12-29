@@ -9,7 +9,7 @@ export class LoginDto {
   username!: string;
 
   /**
-   * password login 
+   * password login
    */
   @IsString()
   @IsNotEmpty({ message: 'Password wajib diisi' })

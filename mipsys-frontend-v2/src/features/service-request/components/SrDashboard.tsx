@@ -21,7 +21,7 @@ import { useAuth } from '@/src/lib/auth-context';
 import { extractApiError } from '@/src/lib/api-error';
 import { cn } from '@/src/lib/utils';
 import type { Column } from '@/src/components/ui/data-table';
-import type { ServiceType, SrListItem, SrStats } from '../types';
+import type { SrListItem, SrStats } from '../types';
 import {
   SR_ALL_STATUSES,
   SR_SLA_CRITICAL_DAYS,
@@ -29,7 +29,6 @@ import {
   SR_STATUS_BADGE_CLASS,
   SR_STATUS_LABEL,
   formatAgeDays,
-  formatServiceTypeLabel,
   formatSrDate,
   getSlaBadgeClass,
   getSlaText,
@@ -114,7 +113,8 @@ const columns: Column<SrListItem>[] = [
                 getSlaBadgeClass(sr.slaLevel),
               )}
             >
-              {slaLabel ? `${slaLabel}` : ''}
+              {slaLabel ? `${slaLabel} • ` : ''}
+              {sr.statusAgeDays} hari di status
             </Badge>
           )}
         </div>
@@ -159,7 +159,6 @@ export function SrDashboard() {
   const [searchInput, setSearchInput] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
-  const [serviceType, setServiceType] = useState<'ALL' | ServiceType>('ALL');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [attentionOnly, setAttentionOnly] = useState(false);
@@ -176,7 +175,6 @@ export function SrDashboard() {
         page,
         limit: LIMIT,
         status: statusFilter === 'ALL' ? undefined : statusFilter,
-        serviceType: serviceType === 'ALL' ? undefined : serviceType,
         startDate: startDate || undefined,
         endDate: endDate || undefined,
         attention: attentionOnly || undefined,
@@ -206,7 +204,6 @@ export function SrDashboard() {
     searchTerm,
     page,
     statusFilter,
-    serviceType,
     startDate,
     endDate,
     attentionOnly,
@@ -261,11 +258,6 @@ export function SrDashboard() {
     setPage(1);
   };
 
-  const handleServiceTypeChange = (value: 'ALL' | ServiceType) => {
-    setServiceType(value);
-    setPage(1);
-  };
-
   const handleStartDateChange = (value: string) => {
     setStartDate(value);
     setPage(1);
@@ -284,7 +276,6 @@ export function SrDashboard() {
   const hasActiveFilters = Boolean(
     searchTerm ||
     statusFilter !== 'ALL' ||
-    serviceType !== 'ALL' ||
     startDate ||
     endDate ||
     attentionOnly,
@@ -294,7 +285,6 @@ export function SrDashboard() {
     setSearchInput('');
     setSearchTerm('');
     setStatusFilter('ALL');
-    setServiceType('ALL');
     setStartDate('');
     setEndDate('');
     setAttentionOnly(false);
@@ -383,7 +373,6 @@ export function SrDashboard() {
           params={{
             search: searchTerm || undefined,
             status: statusFilter === 'ALL' ? undefined : statusFilter,
-            serviceType: serviceType === 'ALL' ? undefined : serviceType,
             startDate: startDate || undefined,
             endDate: endDate || undefined,
             attention: attentionOnly || undefined,
@@ -544,8 +533,6 @@ export function SrDashboard() {
         searchInput={searchInput}
         onSearchInputChange={setSearchInput}
         onSearch={handleSearch}
-        serviceType={serviceType}
-        onServiceTypeChange={handleServiceTypeChange}
         startDate={startDate}
         endDate={endDate}
         onStartDateChange={handleStartDateChange}

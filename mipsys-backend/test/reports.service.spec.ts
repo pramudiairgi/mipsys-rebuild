@@ -489,7 +489,7 @@ describe('InventoryReportService.getLowStock', () => {
   it('memakai nilai minimum stok sebagai ambang', async () => {
     const db = makeDb([
       [
-        { id: 1, partCode: 'SP-001', partName: 'Toner', stock: 2, minStock: 5, location: 'Rak A' },
+        { id: 1, partCode: 'SP-001', partName: 'Toner', stock: 2, minStock: 5 },
       ],
     ]);
     const service = await buildService<InventoryReportService>(

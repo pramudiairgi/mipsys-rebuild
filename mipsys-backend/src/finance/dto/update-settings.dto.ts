@@ -1,4 +1,12 @@
-import { IsString, IsNumber, Min, Max, IsIn, IsBoolean, IsOptional } from 'class-validator';
+import {
+  IsString,
+  IsNumber,
+  Min,
+  Max,
+  IsIn,
+  IsBoolean,
+  IsOptional,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class UpdatePpnRateDto {

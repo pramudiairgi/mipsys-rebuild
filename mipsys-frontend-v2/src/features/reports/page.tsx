@@ -432,7 +432,6 @@ function buildColumns(tab: TabKey): ReportColumn<ReportRow>[] {
       return [
         { key: 'partCode', header: 'Kode Part', align: 'center' },
         { key: 'partName', header: 'Nama Part' },
-        { key: 'location', header: 'Lokasi', align: 'center' },
         { key: 'stock', header: 'Stok', type: 'integer', total: true },
         { key: 'minStock', header: 'Stok Minimum', type: 'integer' },
         { key: 'shortage', header: 'Kekurangan', type: 'integer', total: true },

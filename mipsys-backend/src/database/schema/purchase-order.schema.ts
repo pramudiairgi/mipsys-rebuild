@@ -18,9 +18,7 @@ export const purchaseOrders = pgTable(
   {
     id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
     poNumber: varchar('po_number', { length: 100 }).unique().notNull(),
-    supplierName: varchar('supplier_name', { length: 50 })
-      .default('EPSON')
-      .notNull(),
+    supplierName: varchar('supplier_name', { length: 150 }).notNull(),
     status: poStatusEnum('status').default('DRAFT'),
     requestedBy: integer('requested_by').references(() => staff.id),
     approvedBy: integer('approved_by').references(() => staff.id),

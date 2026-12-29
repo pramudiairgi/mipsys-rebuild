@@ -53,7 +53,7 @@ export interface KopInput {
     text: string,
     font: 'bold' | 'regular',
     size: number,
-    width: number,
+    width: number
   ) => number;
 }
 
@@ -125,7 +125,7 @@ export function layoutKop(input: KopInput): KopLayout {
     input.companyName,
     'bold',
     nameSize,
-    textWidth,
+    textWidth
   );
   lines.push({
     text: input.companyName,

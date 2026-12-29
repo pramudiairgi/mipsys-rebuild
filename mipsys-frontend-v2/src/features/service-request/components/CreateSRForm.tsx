@@ -25,6 +25,7 @@ import {
 // --- IMPORT DARI STRUKTUR FEATURE (Anti-Defect) ---
 import { serviceRequestSchema, type SRFormValues } from '../schemas/sr-schema';
 import { srApi } from '../api/sr-api';
+import { extractApiError } from '@/src/lib/api-error';
 
 // Shadcn UI (Sesuaikan path jika berbeda)
 import {
@@ -129,7 +130,7 @@ export function CreateSRForm() {
   const onSubmit = async (data: SRFormValues) => {
     setIsLoading(true);
     try {
-      const result = await srApi.create({ ...data, adminId: user?.staffId });
+      const result = await srApi.create(data);
 
       // Menggunakan Simple Toast (String Only) sesuai permintaan sebelumnya
       toast.success(
@@ -140,12 +141,7 @@ export function CreateSRForm() {
       setCustomerSearch('');
       setIsNewCustomer(false);
     } catch (error) {
-      const err = error as { response?: { data?: { message?: string } } };
-      const errorMsg =
-        err.response?.data?.message || 'Gagal menyambung ke server';
-      toast.error(
-        `Gagal: ${Array.isArray(errorMsg) ? errorMsg.join(', ') : errorMsg}`,
-      );
+      toast.error(extractApiError(error, 'Gagal menyambung ke server'));
     } finally {
       setIsLoading(false);
     }
@@ -423,6 +419,61 @@ export function CreateSRForm() {
                   </FormItem>
                 )}
               />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                  control={form.control}
+                  name="serviceType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="micro-label text-[var(--muted-foreground)]">
+                        Tipe Service
+                      </FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="h-12 bg-[var(--card)] border-border/30 rounded-xl">
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="WARRANTY">Warranty</SelectItem>
+                          <SelectItem value="NON_WARRANTY">Non-Warranty</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="customerType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="micro-label text-[var(--muted-foreground)]">
+                        Tipe Pelanggan
+                      </FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="h-12 bg-[var(--card)] border-border/30 rounded-xl">
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="PERSONAL">Personal</SelectItem>
+                          <SelectItem value="CORPORATE">Corporate</SelectItem>
+                          <SelectItem value="INTERNAL">Internal</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
             </div>
           </section>
 

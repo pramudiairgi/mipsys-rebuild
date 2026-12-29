@@ -13,6 +13,7 @@ import {
   X,
   Check,
   Loader2,
+  Truck,
 } from 'lucide-react';
 import { Button } from '@/src/components/ui/button';
 import { Badge } from '@/src/components/ui/badge';
@@ -35,9 +36,19 @@ import { financeApi } from '@/src/features/finance/api/finance-api';
 import { CompanyProfilePanel } from '@/src/features/master-data/components/CompanyProfilePanel';
 import { companyProfileApi } from '@/src/features/master-data/api/company-profile-api';
 import type { CompanyProfile } from '@/src/features/master-data/api/company-profile-api';
+import {
+  suppliersApi,
+  type Supplier,
+} from '@/src/features/suppliers/api/suppliers-api';
+import { getApiErrorMessage } from '@/src/lib/api-error';
 
 type TabType =
-  'customers' | 'staff' | 'category-models' | 'ppn-config' | 'company';
+  | 'customers'
+  | 'suppliers'
+  | 'staff'
+  | 'category-models'
+  | 'ppn-config'
+  | 'company';
 
 interface ModalState {
   open: boolean;
@@ -50,6 +61,11 @@ const tabs = [
     id: 'customers' as TabType,
     label: 'Pelanggan',
     icon: <Users size={16} aria-hidden="true" />,
+  },
+  {
+    id: 'suppliers' as TabType,
+    label: 'Supplier',
+    icon: <Truck size={16} aria-hidden="true" />,
   },
   {
     id: 'staff' as TabType,
@@ -87,6 +103,7 @@ export default function MasterDataPage() {
   const [loading, setLoading] = useState(false);
 
   const [customers, setCustomers] = useState<CustomerData[]>([]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [staff, setStaff] = useState<StaffData[]>([]);
   const [categoryModels, setCategoryModels] = useState<CategoryModelData[]>([]);
 
@@ -111,12 +128,14 @@ export default function MasterDataPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [c, s, m] = await Promise.all([
+      const [c, sup, s, m] = await Promise.all([
         masterDataApi.customers.getAll(),
+        suppliersApi.getAll(),
         masterDataApi.staff.getAll(),
         masterDataApi.categoryModels.getAll(),
       ]);
       setCustomers(c);
+      setSuppliers(sup);
       setStaff(s);
       setCategoryModels(m);
     } catch {
@@ -160,12 +179,16 @@ export default function MasterDataPage() {
   };
 
   const openCreate = () => {
-    setFormData({});
+    setFormData({ isActive: 'true', isDefault: 'false' });
     setModal({ open: true, mode: 'create' });
   };
 
   const openEdit = (data: Record<string, any>) => {
-    setFormData(data);
+    const normalized: Record<string, string> = {};
+    for (const [key, value] of Object.entries(data)) {
+      normalized[key] = value == null ? '' : String(value);
+    }
+    setFormData(normalized);
     setModal({ open: true, mode: 'edit', id: data.id });
   };
 
@@ -183,6 +206,19 @@ export default function MasterDataPage() {
         } else {
           await masterDataApi.customers.update(modal.id!, formData as any);
         }
+      } else if (activeTab === 'suppliers') {
+        const payload = {
+          name: formData.name ?? '',
+          phone: formData.phone || undefined,
+          address: formData.address || undefined,
+          isActive: formData.isActive !== 'false',
+          isDefault: formData.isDefault === 'true',
+        };
+        if (modal.mode === 'create') {
+          await suppliersApi.create(payload);
+        } else {
+          await suppliersApi.update(modal.id!, payload);
+        }
       } else if (activeTab === 'staff') {
         if (modal.mode === 'create') {
           await masterDataApi.staff.create(formData as any);
@@ -198,8 +234,8 @@ export default function MasterDataPage() {
       }
       closeModal();
       fetchData();
-    } catch {
-      toast.error('Gagal menyimpan data');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Gagal menyimpan data'));
     }
     setSubmitting(false);
   };
@@ -213,14 +249,16 @@ export default function MasterDataPage() {
     try {
       if (activeTab === 'customers')
         await masterDataApi.customers.delete(confirmDelete.id);
+      else if (activeTab === 'suppliers')
+        await suppliersApi.delete(confirmDelete.id);
       else if (activeTab === 'staff')
         await masterDataApi.staff.delete(confirmDelete.id);
       else if (activeTab === 'category-models')
         await masterDataApi.categoryModels.delete(confirmDelete.id);
       setConfirmDelete(null);
       fetchData();
-    } catch {
-      toast.error('Gagal menghapus data');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Gagal menghapus data'));
     }
   };
 
@@ -228,6 +266,11 @@ export default function MasterDataPage() {
     (c) =>
       c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       c.phone?.includes(searchTerm),
+  );
+  const filteredSuppliers = suppliers.filter(
+    (s) =>
+      s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      s.phone?.includes(searchTerm),
   );
   const filteredStaff = staff.filter((s) =>
     s.name.toLowerCase().includes(searchTerm.toLowerCase()),
@@ -290,6 +333,78 @@ export default function MasterDataPage() {
               <option value="PERSONAL">Personal</option>
               <option value="CORPORATE">Corporate</option>
             </select>
+          </div>
+        </div>
+      );
+    }
+    if (activeTab === 'suppliers') {
+      return (
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="supplier-name">Nama Supplier</Label>
+            <Input
+              id="supplier-name"
+              placeholder="Nama Supplier"
+              value={formData.name || ''}
+              onChange={(e) =>
+                setFormData({ ...formData, name: e.target.value })
+              }
+              className="h-11 rounded-xl border-2 font-bold"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="supplier-phone">Telepon</Label>
+            <Input
+              id="supplier-phone"
+              placeholder="Telepon"
+              value={formData.phone || ''}
+              onChange={(e) =>
+                setFormData({ ...formData, phone: e.target.value })
+              }
+              className="h-11 rounded-xl border-2 font-bold"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="supplier-address">Alamat</Label>
+            <Input
+              id="supplier-address"
+              placeholder="Alamat"
+              value={formData.address || ''}
+              onChange={(e) =>
+                setFormData({ ...formData, address: e.target.value })
+              }
+              className="h-11 rounded-xl border-2 font-bold"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="supplier-active">Status</Label>
+              <select
+                id="supplier-active"
+                value={formData.isActive ?? 'true'}
+                onChange={(e) =>
+                  setFormData({ ...formData, isActive: e.target.value })
+                }
+                className="w-full h-11 rounded-xl border-2 bg-transparent px-3 font-bold outline-none"
+              >
+                <option value="true">Aktif</option>
+                <option value="false">Nonaktif</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="supplier-default">Default</Label>
+              <select
+                id="supplier-default"
+                value={formData.isDefault ?? 'false'}
+                onChange={(e) =>
+                  setFormData({ ...formData, isDefault: e.target.value })
+                }
+                className="w-full h-11 rounded-xl border-2 bg-transparent px-3 font-bold outline-none"
+              >
+                <option value="false">Bukan default</option>
+                <option value="true">Supplier default</option>
+              </select>
+            </div>
           </div>
         </div>
       );
@@ -431,6 +546,81 @@ export default function MasterDataPage() {
         },
       ];
     }
+    if (activeTab === 'suppliers') {
+      return [
+        {
+          header: 'Nama Supplier',
+          cell: (s: Supplier) => (
+            <span className="font-bold text-[var(--foreground)]">{s.name}</span>
+          ),
+        },
+        {
+          header: 'Telepon',
+          cell: (s: Supplier) => (
+            <span className="text-[var(--muted-foreground)] font-medium">
+              {s.phone || '-'}
+            </span>
+          ),
+        },
+        {
+          header: 'Alamat',
+          cell: (s: Supplier) => (
+            <span className="text-sm text-[var(--muted-foreground)]">
+              {s.address || '-'}
+            </span>
+          ),
+        },
+        {
+          header: 'Status',
+          headerClassName: 'text-center',
+          cell: (s: Supplier) => (
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {s.isDefault && (
+                <Badge className="bg-[var(--primary)]/10 text-[var(--primary)] border-none font-black text-[9px]">
+                  DEFAULT
+                </Badge>
+              )}
+              <Badge
+                className={
+                  s.isActive
+                    ? 'bg-[var(--accent)]/10 text-[var(--accent)] border-none font-black text-[9px]'
+                    : 'bg-[var(--destructive)]/10 text-[var(--destructive)] border-none font-black text-[9px]'
+                }
+              >
+                {s.isActive ? 'AKTIF' : 'NONAKTIF'}
+              </Badge>
+            </div>
+          ),
+        },
+        {
+          header: 'Aksi',
+          headerClassName: 'text-center',
+          cell: (s: Supplier) =>
+            isAdmin ? (
+              <div className="flex items-center justify-center gap-2">
+                <Button
+                  onClick={() => openEdit(s)}
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 rounded-xl bg-[var(--muted)]/50 text-[var(--muted-foreground)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)]"
+                  aria-label="Edit data"
+                >
+                  <Pencil size={16} aria-hidden="true" />
+                </Button>
+                <Button
+                  onClick={() => handleDelete(s.id)}
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 rounded-xl bg-[var(--muted)]/50 text-[var(--muted-foreground)] hover:bg-[var(--destructive)] hover:text-[var(--destructive-foreground)]"
+                  aria-label="Hapus data"
+                >
+                  <Trash2 size={16} aria-hidden="true" />
+                </Button>
+              </div>
+            ) : null,
+        },
+      ];
+    }
     if (activeTab === 'staff') {
       return [
         {
@@ -535,6 +725,8 @@ export default function MasterDataPage() {
     switch (activeTab) {
       case 'customers':
         return filteredCustomers;
+      case 'suppliers':
+        return filteredSuppliers;
       case 'staff':
         return filteredStaff;
       case 'category-models':
@@ -565,7 +757,7 @@ export default function MasterDataPage() {
     <div className="space-y-8">
       <PageHeader
         title="Master Database"
-        subtitle="Manajemen data master pelanggan, staff, dan model."
+        subtitle="Manajemen data master pelanggan, supplier, staff, dan model."
       />
 
       <div className="flex gap-2 bg-[var(--card)] p-2 rounded-xl border border-border/20 overflow-x-auto">
@@ -746,7 +938,15 @@ export default function MasterDataPage() {
             <SearchBar
               value={searchTerm}
               onChange={setSearchTerm}
-              placeholder={`Cari ${activeTab === 'customers' ? 'pelanggan' : activeTab === 'staff' ? 'staff' : 'model'}...`}
+              placeholder={`Cari ${
+                activeTab === 'customers'
+                  ? 'pelanggan'
+                  : activeTab === 'suppliers'
+                    ? 'supplier'
+                    : activeTab === 'staff'
+                      ? 'staff'
+                      : 'model'
+              }...`}
             />
             {(activeTab === 'staff' ? isSuperAdmin : isAdmin) && (
               <Button

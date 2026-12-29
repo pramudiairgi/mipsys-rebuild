@@ -5,8 +5,17 @@ import {
   ValidateNested,
   IsOptional,
   Min,
+  IsIn,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+
+export const SR_DIAGNOSABLE_STATUSES = [
+  'CHECK',
+  'WAITING_APPROVE',
+  'SERVICE',
+  'DONE',
+] as const;
+export type SrDiagnosableStatus = (typeof SR_DIAGNOSABLE_STATUSES)[number];
 
 export class DiagnosePartDto {
   @IsInt()
@@ -18,8 +27,10 @@ export class DiagnosePartDto {
 }
 
 export class DiagnoseSrDto {
-  @IsString()
-  newStatus!: 'CHECK' | 'WAITING_APPROVE' | 'SERVICE' | 'DONE' | 'CANCEL';
+  @IsIn(SR_DIAGNOSABLE_STATUSES, {
+    message: `Status tujuan harus salah satu dari: ${SR_DIAGNOSABLE_STATUSES.join(', ')}`,
+  })
+  newStatus!: SrDiagnosableStatus;
 
   @IsString()
   @IsOptional()
@@ -30,8 +41,4 @@ export class DiagnoseSrDto {
   @Type(() => DiagnosePartDto)
   @IsOptional()
   parts?: DiagnosePartDto[];
-
-  @IsInt()
-  @IsOptional()
-  performedBy?: number;
 }

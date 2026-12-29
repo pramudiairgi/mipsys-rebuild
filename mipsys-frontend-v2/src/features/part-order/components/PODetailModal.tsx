@@ -1,13 +1,16 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { poApi } from '../api/po-api';
 import { PO_STATUS_LABEL } from '../types';
 import type { PurchaseOrder, PoStatus } from '../types';
 import { POReceivingModal } from './POReceivingModal';
 import { useAuth } from '@/src/lib/auth-context';
 import { toast } from 'react-hot-toast';
-import { Loader2, X } from 'lucide-react';
+import { Loader2, Pencil, X } from 'lucide-react';
+import { Badge } from '@/src/components/ui/badge';
+import { isAutoPoNumber } from '../utils/po-summary';
 import { ConfirmDialog } from '@/src/components/ui/confirm-dialog';
 import {
   Dialog,
@@ -88,7 +91,7 @@ export function PODetailModal({
   async function handleStatusChange(newStatus: PoStatus) {
     setStatusLoading(true);
     try {
-      await poApi.updateStatus(poId, newStatus, user?.staffId);
+      await poApi.updateStatus(poId, newStatus);
       toast.success(`Status PO → ${PO_STATUS_LABEL[newStatus]}`);
       await loadPO();
       onRefresh();
@@ -186,6 +189,9 @@ export function PODetailModal({
           <DialogHeader className="relative pr-8">
             <div className="flex flex-wrap items-center gap-2">
               <DialogTitle>{po.poNumber}</DialogTitle>
+              {isAutoPoNumber(po.poNumber) && (
+                <Badge variant="outline">AUTO</Badge>
+              )}
               <POStatusBadge status={po.status} />
             </div>
             <DialogDescription>Detail purchase order</DialogDescription>
@@ -303,6 +309,14 @@ export function PODetailModal({
             )}
 
             <DialogFooter>
+              {isAdmin && po.status === 'DRAFT' && (
+                <Link href={`/part-order/new?id=${po.id}`}>
+                  <Button variant="secondary">
+                    <Pencil size={14} aria-hidden="true" />
+                    Edit
+                  </Button>
+                </Link>
+              )}
               {primaryAction && (
                 <Button
                   onClick={primaryAction.handler}

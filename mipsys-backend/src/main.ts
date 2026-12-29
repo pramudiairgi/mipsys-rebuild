@@ -30,14 +30,17 @@ async function bootstrap() {
     .setTitle('MIPSYS API')
     .setDescription('Modular Monolith - 12 Modul')
     .setVersion('1.0')
-    .addBearerAuth({
-      type: 'http',
-      scheme: 'bearer',
-      bearerFormat: 'JWT',
-    }, 'access-token')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+      },
+      'access-token'
+    )
     .build();
-  const document = SwaggerModule.createDocument(app, config)
-  SwaggerModule.setup('api', app, document, { jsonDocumentUrl: 'docs-json' })
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('api', app, document, { jsonDocumentUrl: 'docs-json' });
 
   app.enableCors({
     origin: appConfig.corsOrigins,

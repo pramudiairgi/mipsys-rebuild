@@ -7,23 +7,13 @@ import { Input } from '@/src/components/ui/input';
 import { Button } from '@/src/components/ui/button';
 import { Label } from '@/src/components/ui/label';
 import { Badge } from '@/src/components/ui/badge';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/src/components/ui/select';
 import { useAuth } from '@/src/lib/auth-context';
 import { cn } from '@/src/lib/utils';
-import type { ServiceType } from '../types';
 
 interface SrFilterBarProps {
   searchInput: string;
   onSearchInputChange: (v: string) => void;
   onSearch: (e: React.FormEvent) => void;
-  serviceType: 'ALL' | ServiceType;
-  onServiceTypeChange: (v: 'ALL' | ServiceType) => void;
   startDate: string;
   endDate: string;
   onStartDateChange: (v: string) => void;
@@ -39,8 +29,6 @@ export const SrFilterBar = React.memo(function SrFilterBar({
   searchInput,
   onSearchInputChange,
   onSearch,
-  serviceType,
-  onServiceTypeChange,
   startDate,
   endDate,
   onStartDateChange,
@@ -96,33 +84,6 @@ export const SrFilterBar = React.memo(function SrFilterBar({
       </form>
 
       <div className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1.5">
-          <Label
-            htmlFor="sr-service-type"
-            className="micro-label text-[var(--muted-foreground)]"
-          >
-            Jenis Layanan
-          </Label>
-          <Select
-            value={serviceType}
-            onValueChange={(value) =>
-              onServiceTypeChange(value as 'ALL' | ServiceType)
-            }
-          >
-            <SelectTrigger
-              id="sr-service-type"
-              className="h-10 w-[170px] rounded-xl"
-            >
-              <SelectValue placeholder="Semua jenis" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Semua jenis</SelectItem>
-              <SelectItem value="WARRANTY">Warranty</SelectItem>
-              <SelectItem value="NON_WARRANTY">Non Warranty</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
         <div className="space-y-1.5">
           <Label
             htmlFor="sr-start-date"

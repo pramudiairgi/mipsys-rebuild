@@ -1,6 +1,6 @@
-import { IsNumber, Min, IsOptional, IsInt } from 'class-validator';
+import { IsNumber, Min } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 
 export class SaveQuoteDto {
   @ApiProperty({ example: 150000, description: 'Biaya jasa' })
@@ -8,9 +8,4 @@ export class SaveQuoteDto {
   @Min(0)
   @Type(() => Number)
   serviceFee!: number;
-
-  @ApiPropertyOptional({ example: 1 })
-  @IsInt()
-  @IsOptional()
-  performedBy?: number;
 }

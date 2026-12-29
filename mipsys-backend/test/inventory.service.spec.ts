@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InventoryReadService } from '../src/inventory/inventory-read.service';
+import { InventoryPolicyService } from '../src/inventory/inventory-policy.service';
 import { StockCommandService } from '../src/inventory/stock-command.service';
 import { StockMovementsService } from '../src/stock-movements/stock-movements.service';
 
@@ -36,6 +37,12 @@ const mockDb: any = {
     from: jest.fn().mockReturnValue({
       innerJoin: jest.fn().mockReturnValue({
         where: jest.fn().mockResolvedValue([]),
+      }),
+      where: jest.fn().mockReturnValue({
+        for: jest.fn().mockImplementation(async () => {
+          const part = await mockSparePartsQuery.findFirst();
+          return part ? [part] : [];
+        }),
       }),
     }),
   }),
@@ -75,7 +82,11 @@ describe('InventoryReadService', () => {
         limit: 50,
       });
       expect(result).toEqual(
-        mockParts.map((p) => ({ ...p, compatibleModels: [] }))
+        mockParts.map((p) => ({
+          ...p,
+          compatibleModels: [],
+          stockStatus: 'ok',
+        }))
       );
     });
   });
@@ -106,7 +117,10 @@ describe('InventoryReadService', () => {
         where: expect.objectContaining({}) as object,
         orderBy: expect.arrayContaining([]) as unknown[],
       });
-      expect(result).toEqual(lowStockParts);
+      expect(result).toEqual([
+        { ...lowStockParts[0], stockStatus: 'low' },
+        { ...lowStockParts[1], stockStatus: 'empty' },
+      ]);
     });
   });
 
@@ -123,7 +137,7 @@ describe('InventoryReadService', () => {
 
       const result = await service.getPartById(1);
 
-      expect(result).toEqual(mockPart);
+      expect(result).toEqual({ ...mockPart, stockStatus: 'ok' });
     });
 
     it('should throw NotFoundException when part not found', async () => {
@@ -150,7 +164,11 @@ describe('InventoryReadService', () => {
 
       const result = await service.getParts();
 
-      expect(result).toEqual(allParts);
+      expect(result).toEqual([
+        { ...allParts[0], stockStatus: 'ok' },
+        { ...allParts[1], stockStatus: 'low' },
+        { ...allParts[2], stockStatus: 'empty' },
+      ]);
       expect(mockSparePartsQuery.findMany).toHaveBeenCalledWith({
         where: undefined,
         orderBy: expect.arrayContaining([]) as unknown[],
@@ -231,6 +249,7 @@ describe('StockCommandService', () => {
       providers: [
         StockCommandService,
         InventoryReadService,
+        InventoryPolicyService,
         { provide: 'DB_CONNECTION', useValue: mockDb },
         { provide: StockMovementsService, useValue: mockStockMovementsService },
         { provide: EventEmitter2, useValue: mockEventEmitter },
@@ -276,12 +295,12 @@ describe('StockCommandService', () => {
       );
     });
 
-    it('should trigger auto-PO event when stock falls below minStock', async () => {
+    it('should trigger auto-PO event when stock drops below 1', async () => {
       mockSparePartsQuery.findFirst.mockResolvedValue({
         id: 1,
         partName: 'Toner Cartridge',
         partCode: 'TC-001',
-        stock: 6,
+        stock: 2,
         minStock: 5,
       });
 
@@ -290,14 +309,56 @@ describe('StockCommandService', () => {
       expect(result.success).toBe(true);
       expect(result.softBlock).toBe(false);
       expect(result.autoPoTriggered).toBe(true);
-      expect(result.newStock).toBe(4);
+      expect(result.newStock).toBe(0);
       expect(mockEventEmitter.emit).toHaveBeenCalledWith(
         'stock.level-changed',
         {
           sparePartId: 1,
-          newStock: 4,
+          newStock: 0,
+          performedBy: 1,
+          srTicketNumber: 'SR-20260515-002',
         }
       );
+    });
+
+    it('should not trigger auto-PO when stock falls below minStock but is still at least 1', async () => {
+      mockSparePartsQuery.findFirst.mockResolvedValue({
+        id: 1,
+        partName: 'Toner Cartridge',
+        partCode: 'TC-001',
+        stock: 6,
+        minStock: 5,
+      });
+
+      const result = await service.reserveStock(1, 2, 'SR-20260515-005', 1);
+
+      expect(result.newStock).toBe(4);
+      expect(result.needsAutoPo).toBe(false);
+      expect(result.autoPoTriggered).toBe(false);
+      expect(mockEventEmitter.emit).not.toHaveBeenCalled();
+    });
+
+    it('should not emit inside an outer transaction; caller emits after commit', async () => {
+      mockSparePartsQuery.findFirst.mockResolvedValue({
+        id: 1,
+        partName: 'Toner Cartridge',
+        partCode: 'TC-001',
+        stock: 1,
+        minStock: 5,
+      });
+
+      const result = await service.reserveStock(
+        1,
+        1,
+        'SR-20260515-006',
+        2,
+        mockDb
+      );
+
+      expect(result.newStock).toBe(0);
+      expect(result.needsAutoPo).toBe(true);
+      expect(result.autoPoTriggered).toBe(false);
+      expect(mockEventEmitter.emit).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException when stock is zero', async () => {
@@ -322,6 +383,22 @@ describe('StockCommandService', () => {
       await expect(
         service.reserveStock(999, 1, 'SR-20260515-004', 1)
       ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should delegate emitStockLevelChanged to EventEmitter2', () => {
+      const event = {
+        sparePartId: 1,
+        newStock: 0,
+        performedBy: 2,
+        srTicketNumber: 'SR-20260515-007',
+      };
+
+      service.emitStockLevelChanged(event);
+
+      expect(mockEventEmitter.emit).toHaveBeenCalledWith(
+        'stock.level-changed',
+        event
+      );
     });
   });
 });

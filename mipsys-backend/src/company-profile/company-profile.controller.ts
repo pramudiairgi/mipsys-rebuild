@@ -39,7 +39,7 @@ export class CompanyProfileController {
   @Roles('SUPER_ADMIN')
   updateProfile(
     @Body() dto: UpdateCompanyProfileDto,
-    @CurrentStaffId() staffId: number | null,
+    @CurrentStaffId() staffId: number | null
   ) {
     return this.service.updateProfile(dto, staffId);
   }
@@ -50,11 +50,11 @@ export class CompanyProfileController {
   @UseInterceptors(
     FileInterceptor('logo', {
       limits: { fileSize: MAX_LOGO_BYTES },
-    }),
+    })
   )
   uploadLogo(
     @UploadedFile() file: Express.Multer.File | undefined,
-    @CurrentStaffId() staffId: number | null,
+    @CurrentStaffId() staffId: number | null
   ) {
     if (!file) {
       throw new BadRequestException('File logo wajib diunggah.');

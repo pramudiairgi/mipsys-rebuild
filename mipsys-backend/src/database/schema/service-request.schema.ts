@@ -73,7 +73,11 @@ export const serviceRequests = pgTable(
       scale: 2,
       mode: 'number',
     }).default(0),
-    partFee: numeric('part_fee', { precision: 12, scale: 2, mode: 'number' }).default(0),
+    partFee: numeric('part_fee', {
+      precision: 12,
+      scale: 2,
+      mode: 'number',
+    }).default(0),
     createdAt: timestamp('created_at', { mode: 'date' }).defaultNow(),
     updatedAt: timestamp('updated_at', { mode: 'date' })
       .defaultNow()
@@ -119,7 +123,7 @@ export const serviceLogs = pgTable(
     createdIdx: index('sl_created_idx').on(table.createdAt),
     srCreatedIdx: index('sl_sr_created_idx').on(
       table.serviceRequestId,
-      table.createdAt,
+      table.createdAt
     ),
   })
 );

@@ -12,7 +12,9 @@ import * as schema from '../database/schema';
 import { spareParts } from '../database/schema';
 import { StockMovementsService } from '../stock-movements/stock-movements.service';
 import { InventoryReadService } from './inventory-read.service';
+import { InventoryPolicyService } from './inventory-policy.service';
 import { DrizzleTx } from '../database/types';
+import type { StockLevelChangedEvent } from './events/stock-level-changed.event';
 
 @Injectable()
 export class StockCommandService {
@@ -22,7 +24,8 @@ export class StockCommandService {
     @Inject('DB_CONNECTION') private db: NodePgDatabase<typeof schema>,
     private readService: InventoryReadService,
     private stockMovementsService: StockMovementsService,
-    private eventEmitter: EventEmitter2
+    private eventEmitter: EventEmitter2,
+    private policy: InventoryPolicyService
   ) {}
 
   async addStock(id: number, quantity: number) {
@@ -79,9 +82,17 @@ export class StockCommandService {
     tx?: DrizzleTx
   ) {
     const exec = async (db: DrizzleTx) => {
-      const part = await db.query.spareParts.findFirst({
-        where: eq(spareParts.id, sparePartId),
-      });
+      // Kunci baris spare part agar dua transaksi yang memotong stok part
+      // yang sama berjalan bergantian dan cek stok memakai nilai terbaru.
+      const [part] = await db
+        .select({
+          id: spareParts.id,
+          partName: spareParts.partName,
+          stock: spareParts.stock,
+        })
+        .from(spareParts)
+        .where(eq(spareParts.id, sparePartId))
+        .for('update');
 
       if (!part)
         throw new NotFoundException(`Part ID ${sparePartId} tidak ditemukan.`);
@@ -118,7 +129,7 @@ export class StockCommandService {
       return {
         success: true,
         softBlock: false,
-        needsAutoPo: part.minStock !== null && newStock < part.minStock,
+        needsAutoPo: this.policy.shouldTriggerAutoPo(newStock),
         autoPoTriggered: false,
         newStock,
         sparePartId,
@@ -132,10 +143,14 @@ export class StockCommandService {
       ? await exec(tx)
       : await this.db.transaction((db) => exec(db));
 
-    if (result.needsAutoPo) {
-      this.eventEmitter.emit('stock.level-changed', {
+    // Event hanya dipancarkan setelah transaksi commit. Pemanggil yang
+    // menyediakan tx (mis. approveQuote) wajib memancarkannya setelah commit.
+    if (isRootCaller && result.needsAutoPo) {
+      this.emitStockLevelChanged({
         sparePartId: result.sparePartId,
         newStock: result.newStock,
+        performedBy,
+        srTicketNumber,
       });
     }
 
@@ -143,5 +158,9 @@ export class StockCommandService {
       ...result,
       autoPoTriggered: result.needsAutoPo && isRootCaller,
     };
+  }
+
+  emitStockLevelChanged(event: StockLevelChangedEvent) {
+    this.eventEmitter.emit('stock.level-changed', event);
   }
 }

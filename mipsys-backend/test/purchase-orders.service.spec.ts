@@ -1,5 +1,67 @@
 import { validatePoTransition } from '../src/purchase-orders/po-state-machine.guard';
+import {
+  poItemModelMatchesPart,
+  validatePoRequestable,
+} from '../src/purchase-orders/purchase-orders.service';
 import { BadRequestException } from '@nestjs/common';
+
+describe('poItemModelMatchesPart', () => {
+  it('menerima model sama persis', () => {
+    expect(poItemModelMatchesPart('L3210', 'L3210')).toBe(true);
+  });
+
+  it('menerima perbedaan kapitalisasi dan prefix Epson', () => {
+    expect(poItemModelMatchesPart('Epson L3110', 'l3110')).toBe(true);
+    expect(poItemModelMatchesPart('ALL', 'All')).toBe(true);
+  });
+
+  it('menolak model berbeda', () => {
+    expect(poItemModelMatchesPart('Epson L3110', 'L3210')).toBe(false);
+  });
+
+  it('mengizinkan model item kosong', () => {
+    expect(poItemModelMatchesPart('', 'L3210')).toBe(true);
+    expect(poItemModelMatchesPart(undefined, 'L3210')).toBe(true);
+  });
+});
+
+describe('validatePoRequestable', () => {
+  it('meloloskan PO dengan semua item berharga > 0 dan total > 0', () => {
+    expect(() =>
+      validatePoRequestable(
+        [
+          { partName: 'Toner', unitPrice: '20000' },
+          { partName: 'Drum', unitPrice: 50000 },
+        ],
+        70000
+      )
+    ).not.toThrow();
+  });
+
+  it('menolak PO tanpa item', () => {
+    expect(() => validatePoRequestable([], 0)).toThrow(
+      /belum memiliki item/
+    );
+  });
+
+  it('menolak jika ada item dengan harga satuan 0 dan menyebut nama item', () => {
+    expect(() =>
+      validatePoRequestable(
+        [
+          { partName: 'Toner', unitPrice: 20000 },
+          { partName: 'Drum', unitPrice: '0' },
+        ],
+        20000
+      )
+    ).toThrow(/harga satuan item berikut masih 0: Drum/);
+  });
+
+  it('menolak jika total PO masih 0 meskipun item berharga', () => {
+    expect(() =>
+      validatePoRequestable([{ partName: 'Toner', unitPrice: 1 }], 0)
+    ).toThrow(/total PO masih 0/);
+  });
+});
 
 describe('PO State Machine', () => {
   describe('valid transitions', () => {

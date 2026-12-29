@@ -94,7 +94,8 @@ export function buildStockCard(input: {
     rows.push({
       kind: 'movement',
       date: new Date(toTime(movement.createdAt)),
-      movementType: MOVEMENT_LABELS[movement.movementType] ?? movement.movementType,
+      movementType:
+        MOVEMENT_LABELS[movement.movementType] ?? movement.movementType,
       referenceType: movement.referenceType ?? null,
       referenceId: movement.referenceId ?? null,
       notes: movement.notes ?? null,

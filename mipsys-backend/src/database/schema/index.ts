@@ -14,3 +14,4 @@ export * from './expense.schema';
 export * from './company-profile.schema';
 export * from './finance-setting.schema';
 export * from './users.schema';
+export * from './supplier.schema';

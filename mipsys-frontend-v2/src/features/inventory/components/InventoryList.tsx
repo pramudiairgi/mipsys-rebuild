@@ -3,20 +3,15 @@
 import { SearchX } from 'lucide-react';
 import { StatusBadge } from '@/src/components/layout/StatusBadge';
 import { InventoryPart } from '../api/inventory-api';
+import {
+  getStockStatus,
+  STOCK_STATUS_LABEL,
+} from '../utils/stock-status';
 
 interface InventoryListProps {
   parts: InventoryPart[];
   isLoading: boolean;
   onPartClick: (part: InventoryPart) => void;
-}
-
-function getStockStatus(part: InventoryPart): {
-  label: string;
-  variant: 'ok' | 'low' | 'empty';
-} {
-  if (part.stock === 0) return { label: 'EMPTY', variant: 'empty' };
-  if (part.stock < part.minStock) return { label: 'LOW', variant: 'low' };
-  return { label: 'OK', variant: 'ok' };
 }
 
 function SkeletonRows() {
@@ -28,7 +23,7 @@ function SkeletonRows() {
           className="border-b border-border/50 motion-safe:animate-in motion-safe:fade-in"
           style={{ animationDelay: `${i * 50}ms` }}
         >
-          {Array.from({ length: 6 }).map((_, j) => (
+          {Array.from({ length: 5 }).map((_, j) => (
             <td key={j} className="py-3 px-5">
               <div
                 className="h-4 bg-[var(--muted)] rounded motion-safe:animate-pulse"
@@ -86,12 +81,6 @@ export function InventoryList({
               scope="col"
               className="text-center py-3 px-5 text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-wider"
             >
-              Lokasi
-            </th>
-            <th
-              scope="col"
-              className="text-center py-3 px-5 text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-wider"
-            >
               Status
             </th>
           </tr>
@@ -101,7 +90,7 @@ export function InventoryList({
         ) : parts.length === 0 ? (
           <tbody>
             <tr>
-              <td colSpan={7}>
+              <td colSpan={6}>
                 <div className="flex flex-col items-center justify-center py-16 px-8 text-center">
                   <div className="p-4 bg-[var(--muted)]/50 rounded-full mb-4">
                     <SearchX
@@ -144,20 +133,23 @@ export function InventoryList({
                     {part.partName}
                   </td>
                   <td
-                    className={`py-3 px-5 text-right font-bold ${part.stock === 0 ? 'text-[var(--destructive)]' : part.stock < part.minStock ? 'text-amber-400' : 'text-[var(--foreground)]'}`}
+                    className={`py-3 px-5 text-right font-bold ${
+                      status === 'empty'
+                        ? 'text-[var(--destructive)]'
+                        : status === 'low'
+                          ? 'text-amber-400'
+                          : 'text-[var(--foreground)]'
+                    }`}
                   >
                     {part.stock}
                   </td>
                   <td className="py-3 px-5 text-right text-[var(--foreground)]/80">
                     Rp {Number(part.price).toLocaleString('id-ID')}
                   </td>
-                  <td className="py-3 px-5 text-center text-[var(--muted-foreground)] text-sm">
-                    {part.location || '-'}
-                  </td>
                   <td className="py-3 px-5 text-center">
                     <StatusBadge
-                      status={status.label}
-                      variant={status.variant}
+                      status={STOCK_STATUS_LABEL[status]}
+                      variant={status}
                     />
                   </td>
                 </tr>

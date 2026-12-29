@@ -31,7 +31,7 @@ export class ReportsController {
   constructor(
     private readonly serviceReport: ServiceReportService,
     private readonly inventoryReport: InventoryReportService,
-    private readonly receivableReport: ReceivableReportService,
+    private readonly receivableReport: ReceivableReportService
   ) {}
 
   @Get('service/summary')
@@ -43,7 +43,7 @@ export class ReportsController {
   technicianPerformance(@Query() query: ReportPeriodQueryDto) {
     return this.serviceReport.getTechnicianPerformance(
       query.startDate,
-      query.endDate,
+      query.endDate
     );
   }
 
@@ -51,7 +51,7 @@ export class ReportsController {
   modelPopularity(@Query() query: ReportPeriodQueryDto) {
     return this.serviceReport.getModelPopularity(
       query.startDate,
-      query.endDate,
+      query.endDate
     );
   }
 
@@ -68,12 +68,12 @@ export class ReportsController {
   @Get('inventory/stock-card/:sparePartId')
   stockCard(
     @Param('sparePartId', ParseIntPipe) sparePartId: number,
-    @Query() query: ReportPeriodQueryDto,
+    @Query() query: ReportPeriodQueryDto
   ) {
     return this.inventoryReport.getStockCard(
       sparePartId,
       query.startDate,
-      query.endDate,
+      query.endDate
     );
   }
 
@@ -87,12 +87,12 @@ export class ReportsController {
   async exportServiceSummary(
     @Query() query: ReportPeriodQueryDto,
     @Res() res: Response,
-    @CurrentStaffId() staffId: number | null,
+    @CurrentStaffId() staffId: number | null
   ) {
     const buffer = await this.serviceReport.exportSummaryXlsx(
       query.startDate,
       query.endDate,
-      this.actor(staffId),
+      this.actor(staffId)
     );
     sendXlsx(res, buffer, buildReportFileName('layanan-servis'));
   }
@@ -102,12 +102,12 @@ export class ReportsController {
   async exportServiceTechnicians(
     @Query() query: ReportPeriodQueryDto,
     @Res() res: Response,
-    @CurrentStaffId() staffId: number | null,
+    @CurrentStaffId() staffId: number | null
   ) {
     const buffer = await this.serviceReport.exportTechnicianXlsx(
       query.startDate,
       query.endDate,
-      this.actor(staffId),
+      this.actor(staffId)
     );
     sendXlsx(res, buffer, buildReportFileName('kinerja-teknisi'));
   }
@@ -117,12 +117,12 @@ export class ReportsController {
   async exportServiceModels(
     @Query() query: ReportPeriodQueryDto,
     @Res() res: Response,
-    @CurrentStaffId() staffId: number | null,
+    @CurrentStaffId() staffId: number | null
   ) {
     const buffer = await this.serviceReport.exportModelXlsx(
       query.startDate,
       query.endDate,
-      this.actor(staffId),
+      this.actor(staffId)
     );
     sendXlsx(res, buffer, buildReportFileName('popularitas-model'));
   }
@@ -131,10 +131,10 @@ export class ReportsController {
   @Throttle(EXPORT_THROTTLE)
   async exportInventoryValuation(
     @Res() res: Response,
-    @CurrentStaffId() staffId: number | null,
+    @CurrentStaffId() staffId: number | null
   ) {
     const buffer = await this.inventoryReport.exportValuationXlsx(
-      this.actor(staffId),
+      this.actor(staffId)
     );
     sendXlsx(res, buffer, buildReportFileName('valuasi-persediaan'));
   }
@@ -143,10 +143,10 @@ export class ReportsController {
   @Throttle(EXPORT_THROTTLE)
   async exportInventoryLowStock(
     @Res() res: Response,
-    @CurrentStaffId() staffId: number | null,
+    @CurrentStaffId() staffId: number | null
   ) {
     const buffer = await this.inventoryReport.exportLowStockXlsx(
-      this.actor(staffId),
+      this.actor(staffId)
     );
     sendXlsx(res, buffer, buildReportFileName('stok-menipis'));
   }
@@ -157,13 +157,13 @@ export class ReportsController {
     @Param('sparePartId', ParseIntPipe) sparePartId: number,
     @Query() query: ReportPeriodQueryDto,
     @Res() res: Response,
-    @CurrentStaffId() staffId: number | null,
+    @CurrentStaffId() staffId: number | null
   ) {
     const buffer = await this.inventoryReport.exportStockCardXlsx(
       sparePartId,
       query.startDate,
       query.endDate,
-      this.actor(staffId),
+      this.actor(staffId)
     );
     sendXlsx(res, buffer, buildReportFileName('kartu-stok'));
   }
@@ -172,11 +172,11 @@ export class ReportsController {
   @Throttle(EXPORT_THROTTLE)
   async exportReceivableAging(
     @Res() res: Response,
-    @CurrentStaffId() staffId: number | null,
+    @CurrentStaffId() staffId: number | null
   ) {
     const buffer = await this.receivableReport.exportAgingXlsx(
       undefined,
-      this.actor(staffId),
+      this.actor(staffId)
     );
     sendXlsx(res, buffer, buildReportFileName('umur-piutang'));
   }

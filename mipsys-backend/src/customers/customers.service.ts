@@ -77,7 +77,7 @@ export class CustomersService {
     });
     if (refs) {
       throw new BadRequestException(
-        `Customer ID ${id} masih digunakan pada tiket ${refs.ticketNumber} dan tidak dapat dihapus.`,
+        `Customer ID ${id} masih digunakan pada tiket ${refs.ticketNumber} dan tidak dapat dihapus.`
       );
     }
     try {
@@ -89,7 +89,7 @@ export class CustomersService {
           (error as any).code === '23503')
       ) {
         throw new BadRequestException(
-          `Customer ID ${id} masih digunakan dan tidak dapat dihapus.`,
+          `Customer ID ${id} masih digunakan dan tidak dapat dihapus.`
         );
       }
       throw error;

@@ -11,6 +11,11 @@ export function extractApiError(error: unknown, fallback: string): string {
   return fallback;
 }
 
+/** Alias eksplisit untuk komponen yang baru memakai penamaan getApiErrorMessage. */
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  return extractApiError(error, fallback);
+}
+
 /** Pesan backend saat komposisi part berubah setelah penawaran disimpan. */
 export const QUOTE_STALE_MESSAGE =
   'Komposisi part berubah setelah penawaran disimpan';
